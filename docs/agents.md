@@ -36,18 +36,37 @@ A typical asset run: Art Director (look and reference sheets), Archivist (file t
 
 Gates that go to Marcel, not to a subagent: anything external, a batch over $25, crossing 80% of the cap, approving assets, and the engine decision.
 
-## Agents in a project repo
+## A team for each project
 
-Project repos borrow the kit's agents the same way they borrow its skills. `scripts/studio <project>` links these into the project if they are missing:
+The seven roles above are the studio's own. A project does not inherit them. It builds its own team from its own brief.
+
+1. Open **Team** in the project and press **Build team**. Or ask Cy.
+2. A chat opens. It reads the project's founding document, or writes one with you, and proposes who is needed.
+3. You agree. It writes the team.
+
+| File in the project | Holds |
+|---|---|
+| `.claude/agents/<role>.md` | The role's directive: who it is, what it owns, what it never does |
+| `team/team.json` | Who is active or on call, which agent and model each role runs on, why, and when that was checked |
+| `team/lessons/<role>.md` | What the role has learned. The role adds to it |
+
+**Open chat** on a role starts a chat with its directive, its lessons and its model. Cy can do the same: ask for the role by name. New lessons reach new chats. A running or resumed Claude chat keeps what it started with.
+
+A role never edits its own directive. **Review team** proposes which lessons to fold in, and you decide. **Check models** looks for a better model for each job. A choice older than 45 days is marked.
+
+Roles run in Claude Code, Codex or Claude on Strix. On the Strix, the project must be cloned at the same path, and the role reads its files from there.
+
+## Skills in a project repo
+
+`scripts/studio <project>` links the studio's skills and processes into the project if they are missing:
 
 ```
 .claude/skills  -> ~/cyberstudio/.claude/skills
-.claude/agents  -> ~/cyberstudio/.claude/agents
 .agents/skills  -> ~/cyberstudio/.agents/skills
 processes       -> ~/cyberstudio/processes
 ```
 
 - The links are local. Each project's `.gitignore` lists them, so the kit's files never get committed into a client repo.
-- Edit agents in the kit, never through the link. A change reaches every linked project at once.
-- A project that needs a project-only role keeps it out of the link: replace the link with a real `.claude/agents/` folder that holds the kit files plus its own, or add the role in the user's own agent folder. Do not put client details in the kit's files.
-- On the Strix, `scripts/strix pull` brings the kit up to date. `scripts/studio` launches the Mac app, so on the Strix make the same links by hand (`ln -s`) before a headless session needs the agents.
+- It no longer links `.claude/agents`. Projects that already have that link keep it. To give one its own team, replace the link with a real folder, then build the team.
+- A project may link a single studio role it needs unchanged. Edit that role in the kit, never through the link, and keep client details out of it.
+- On the Strix, `scripts/strix pull` brings the kit up to date. Make the same links by hand there (`ln -s`).

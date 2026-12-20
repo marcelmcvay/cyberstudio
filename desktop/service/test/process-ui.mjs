@@ -2,7 +2,7 @@
 // Set PROCESS_UI_EVIDENCE=<folder> to save screenshots.
 import { launchTestBrowser, realPageErrors } from '../../../scripts/lib/test-browser.mjs';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createService } from '../server.mjs';
@@ -39,6 +39,20 @@ await write('workspace/loose/note.md', '# Note\n');
 await write('.claude/agents/rigger.md', '---\nname: rigger\ndescription: Ties the knots.\ntools: Read, Edit\n---\n\nAlways check the line.');
 await write('.claude/agents/spare.md', '---\nname: spare\ndescription: Not on a stage.\ntools: Read\n---\n\nSpare.');
 await write('workspace/workspace.json', { entities, look, process: flow });
+
+// A stand-in for Claude Code that records how it was started.
+const started = path.join(repo, 'started.txt');
+await write('bin/claude', `#!/bin/sh\nprintf '%s\\0' "$@" >> '${started}'\nprintf '\\0' >> '${started}'\nsleep 60\n`);
+await chmod(path.join(repo, 'bin/claude'), 0o755);
+process.env.PATH = `${path.join(repo, 'bin')}${path.delimiter}${process.env.PATH}`;
+const launches = async count => {
+  for (let i = 0; i < 100; i++) {
+    const all = (await readFile(started, 'utf8').catch(() => '')).split('\0\0').filter(Boolean).map(item => item.split('\0'));
+    if (all.length >= count) return all;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error(`Expected ${count} chats to start`);
+};
 
 const service = await createService({ repo, uiDir: path.join(root, 'dist'), mcpOptions: { home: path.join(repo, 'fake-home'), env: {} } });
 let browser;
@@ -109,6 +123,33 @@ try {
   await page.locator('details.role', { hasText: 'Ties the knots.' }).locator('summary').click();
   await page.getByText('Always check the line.').waitFor();
   await shot('team');
+
+  // No plan yet: Build team opens a chat that already has its first request.
+  await page.getByRole('button', { name: 'Build team' }).click();
+  const [build] = await launches(1);
+  assert.match(build.at(-1), /build-team skill.*Propose it to me before you write/);
+  assert.ok(!build.includes('--append-system-prompt'));
+
+  // With a plan: who is active, the model and why, and a chat that starts as the role.
+  await write('team/lessons/rigger.md', '- Use the short rope.');
+  await write('team/team.json', { version: 1, basis: 'docs/brief.md', updated: today, roles: { rigger: { active: true, agent: 'claude', model: 'test-model', effort: 'high', why: 'Won the knot test.', checked: '2020-01-01' } } });
+  await page.evaluate(() => window.dispatchEvent(new Event('mrmak-workspace-changed')));
+  await page.getByRole('button', { name: 'Review team' }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Build team' }).count(), 0);
+  const rigger = page.locator('details.role', { hasText: 'Ties the knots.' });
+  assert.match(await rigger.locator('.role-facts').innerText(), /Claude Code, test-model · Check model/);
+  await page.getByText('Won the knot test.').waitFor();
+  await page.getByText('Use the short rope.').waitFor();
+  assert.match(await page.locator('details.role', { hasText: 'Not on a stage.' }).locator('.role-from').innerText(), /On call/);
+  await shot('team-plan');
+  await page.getByRole('button', { name: 'Open a chat with Rigger' }).click();
+  const role = (await launches(2))[1], after = flag => role[role.indexOf(flag) + 1];
+  assert.equal(after('--model'), 'test-model'); assert.equal(after('--effort'), 'high');
+  assert.match(after('--append-system-prompt'), /Always check the line\.[\s\S]*Use the short rope\./);
+  assert.ok(!role.some(arg => arg.startsWith('--disallowedTools')));
+  await page.getByRole('button', { name: 'Open a chat with Spare' }).click();
+  assert.ok((await launches(3))[2].includes('--disallowedTools=Edit,Write,NotebookEdit'));
+  assert.deepEqual(service.sessions.list().map(item => [item.name, item.role]), [['Build Team', undefined], ['Rigger', 'rigger'], ['Spare', 'spare']]);
 
   // Cards: everything is still reachable, including a card on no stage.
   await page.getByRole('button', { name: 'Cards' }).click();

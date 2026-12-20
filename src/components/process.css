@@ -134,3 +134,11 @@
 .header-rows{display:contents}
 /* Clear of the floating eye in the corner. */
 @media(min-width:900px){.sidebar-collapsed .process-map{padding-left:100px}}
+.role-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+.role-open,.team-actions button{min-height:36px;padding:8px 14px;border:1px solid var(--hairline);background:var(--surface-1);color:var(--text-bright);font:600 13px/1.4 var(--font-body);cursor:pointer}
+.role-open:hover,.team-actions button:hover{background:var(--surface-2)}
+.role-open:focus-visible,.team-actions button:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.role-open:disabled,.team-actions button:disabled{opacity:.5;cursor:default}
+.team-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:start}
+.role-lessons{margin-top:18px;padding-top:14px;border-top:1px solid var(--hairline)}
+.role-lessons h3{font:600 15px/1.35 var(--font-body);color:var(--text-bright)}

@@ -88,12 +88,15 @@ export function codexBinary(env = process.env) {
   throw new Error('Codex CLI is not installed. Install it and sign in once to use CyberStudio.');
 }
 
-export function terminalCommand(agent, { bypass = false, resumeId, nativeId, effort, opencodeMajor = 1, cwd, claudeSettings, codexArgs } = {}) {
+// --disallowedTools takes a list, so it is joined with "=": a prompt after it must not be read as a tool.
+const claudeRole = ({ model, instructions, reportsOnly }) => [...(model ? ['--model', model] : []), ...(instructions ? ['--append-system-prompt', instructions] : []), ...(reportsOnly ? ['--disallowedTools=Edit,Write,NotebookEdit'] : [])];
+
+export function terminalCommand(agent, { bypass = false, resumeId, nativeId, effort, opencodeMajor = 1, cwd, claudeSettings, codexArgs, model, instructions, reportsOnly, prompt } = {}) {
   if (!AGENTS.some(item => item.id === agent)) throw new Error('Unknown agent');
   if (agent === 'strix') {
     const ssh = commandPath('ssh');
     if (!ssh || !strixConfigured()) throw new Error('Add a "Host strix" entry to ~/.ssh/config to use Claude on Strix.');
-    const claudeArgs = [...(bypass ? ['--dangerously-skip-permissions'] : []), ...(effort ? ['--effort', effort] : [])];
+    const claudeArgs = [...(bypass ? ['--dangerously-skip-permissions'] : []), ...(effort ? ['--effort', effort] : []), ...claudeRole({ model, instructions, reportsOnly })];
     return { file: ssh, args: ['-tt', ...STRIX_SSH_OPTIONS, STRIX_HOST, strixScript(cwd, claudeArgs, resumeId, nativeId)] };
   }
   const command = agent === 'shell' ? shellCommand() : { file: commandPath(AGENTS.find(item => item.id === agent).command), args: [] };
@@ -107,6 +110,10 @@ export function terminalCommand(agent, { bypass = false, resumeId, nativeId, eff
     if (bypass) args.push('--dangerously-bypass-approvals-and-sandbox');
     if (effort) args.push('-c', `model_reasoning_effort="${effort}"`);
     if (codexArgs) args.push(...codexArgs);
+    if (model) args.push('-m', model);
+    // -c takes TOML; a JSON string is a valid TOML string.
+    if (instructions) args.push('-c', `developer_instructions=${JSON.stringify(instructions)}`);
+    if (prompt && !resumeId) args.push(prompt);
   } else if (agent === 'claude') {
     if (resumeId) args.push('--resume', resumeId);
     else if (nativeId) args.push('--session-id', nativeId);
@@ -114,6 +121,8 @@ export function terminalCommand(agent, { bypass = false, resumeId, nativeId, eff
     if (effort) args.push('--effort', effort);
     // Per-chat status hooks, merged with the user's own settings, never written into them.
     if (claudeSettings) args.push('--settings', claudeSettings);
+    args.push(...claudeRole({ model, instructions, reportsOnly }));
+    if (prompt && !resumeId) args.push(prompt);
   } else if (agent === 'kimi') {
     if (resumeId) args.push('--session', resumeId);
     if (bypass) args.push('--yolo');

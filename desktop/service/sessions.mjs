@@ -16,14 +16,15 @@ import { watchStrixTranscript } from './strix-watch.mjs';
 import { findCodexChat } from './codex-history.mjs';
 import { englishTitle, restoredTitle } from './titles.mjs';
 import { defaultWorkerEffort, workerEfforts } from './effort.mjs';
+import { ROLE_AGENTS, modelName, roleInstructions, roleReportsOnly, teamRole } from './team.mjs';
 import { ptyOptions } from './platform.mjs';
 import { opencodeVersion, opencodeEnvironment, readOpencodeState, watchOpencode } from './opencode.mjs';
 
 const { Terminal } = headless;
 const execFileAsync = promisify(execFile);
 const publicSession = session => {
-  const { id, name, agent, cwd, bypass, effort, status, createdAt, lastOutputAt, lastInputAt, exitCode, nativeId, attention, activity, unread, completionVersion, lastCompletedId, cols, rows, open, pinned, tabOrder, tabColor, updatedAt, preview, hasConversation, restoreError, conversationMissing, connecting, waitingText, remoteCwd, remoteFallback, exitDetail } = session;
-  return { id, name, agent, cwd, bypass, effort, status, createdAt, lastOutputAt, lastInputAt, exitCode, nativeId, attention, activity, unread, completionVersion, lastCompletedId, cols, rows, open, pinned, tabOrder, tabColor, updatedAt, preview, hasConversation, restoreError, conversationMissing: !!conversationMissing, connecting, waitingText, remoteCwd, remoteFallback, exitDetail };
+  const { id, name, agent, role, model, cwd, bypass, effort, status, createdAt, lastOutputAt, lastInputAt, exitCode, nativeId, attention, activity, unread, completionVersion, lastCompletedId, cols, rows, open, pinned, tabOrder, tabColor, updatedAt, preview, hasConversation, restoreError, conversationMissing, connecting, waitingText, remoteCwd, remoteFallback, exitDetail } = session;
+  return { id, name, agent, role, model, cwd, bypass, effort, status, createdAt, lastOutputAt, lastInputAt, exitCode, nativeId, attention, activity, unread, completionVersion, lastCompletedId, cols, rows, open, pinned, tabOrder, tabColor, updatedAt, preview, hasConversation, restoreError, conversationMissing: !!conversationMissing, connecting, waitingText, remoteCwd, remoteFallback, exitDetail };
 };
 
 // Resolve a typed working folder: expand a leading ~ and explain a missing path.
@@ -119,20 +120,23 @@ export class Sessions extends EventEmitter {
     if (this.active().length >= 80) throw new Error('Close a tab before opening another (80 open tab limit). Closed chats remain in History.');
     const agent = String(options.agent || 'codex');
     if (options.effort && !workerEfforts.includes(options.effort)) throw new Error('Reasoning effort must be medium, high, xhigh or max.');
+    if (options.role && !ROLE_AGENTS.includes(agent)) throw new Error('A team role runs in Claude Code, Codex or Claude on Strix.');
+    if (options.role) await teamRole(this.repo, options.role);
+    if (options.model && !modelName(options.model)) throw new Error('That is not a valid model name.');
     const cwd = await workingFolder(options.cwd, this.repo);
     const now = new Date().toISOString();
     const session = this.make({
       id: randomUUID(), agent, name: englishTitle(options.name, `Conversation ${this.items.size + 1}`),
       tabOrder: Math.max(-1, ...this.list().map(item => item.tabOrder)) + 1,
       cwd, bypass: options.bypass === true, createdAt: now, lastInputAt: null, lastOutputAt: null,
-      effort: options.effort,
+      effort: options.effort, role: options.role || undefined, model: options.model || undefined,
       status: 'starting', nativeId: options.resumeId || (['claude', 'strix'].includes(agent) ? randomUUID() : null),
       open: true, pinned: false, updatedAt: now, preview: '', hasConversation: !!options.resumeId, restoreError: null,
       attention: false, cols: Math.min(500, Math.max(20, options.cols || 90)), rows: Math.min(200, Math.max(5, options.rows || 32)),
     });
     this.items.set(session.id, session);
     await this.hydrate(session);
-    try { await this.launch(session, options.resumeId, await this.nativeBoundary(session, options.resumeId)); }
+    try { await this.launch(session, options.resumeId, await this.nativeBoundary(session, options.resumeId), options.prompt); }
     catch (error) { this.items.delete(session.id); session.terminal.dispose(); throw error; }
     await this.persist();
     return publicSession(session);
@@ -150,7 +154,7 @@ export class Sessions extends EventEmitter {
     return publicSession(session);
   }
 
-  async launch(session, resumeId, nativeWatch) {
+  async launch(session, resumeId, nativeWatch, prompt) {
     let env = childEnvironment(this.repo);
     let opencodeMajor;
     if (session.agent === 'opencode') {
@@ -165,7 +169,10 @@ export class Sessions extends EventEmitter {
     const signals = session.agent === 'claude' ? await writeClaudeHooks(this.stateDir, session.id).catch(() => null)
       : session.agent === 'codex' ? await prepareCodexSignals(this.stateDir, session.id, { env }).catch(() => null) : null;
     if (this.closed || !session.open) throw new Error('The chat was closed before its terminal started.');
-    const command = terminalCommand(session.agent, { bypass: session.bypass, resumeId, nativeId: session.nativeId, effort: session.effort, opencodeMajor, cwd: session.cwd, claudeSettings: signals?.settings, codexArgs: signals?.args });
+    // Read at every launch, so a new chat starts with the current directive and lessons.
+    // A role removed since must not stop its old conversation from opening.
+    const role = session.role ? await teamRole(this.repo, session.role).catch(error => { if (resumeId) return null; throw error; }) : null;
+    const command = terminalCommand(session.agent, { model: session.model, instructions: role && roleInstructions(role, session.agent), reportsOnly: !!role && roleReportsOnly(role), prompt, bypass: session.bypass, resumeId, nativeId: session.nativeId, effort: session.effort, opencodeMajor, cwd: session.cwd, claudeSettings: signals?.settings, codexArgs: signals?.args });
     if (session.agent === 'codex') env.CODEX_INTERNAL_ORIGINATOR_OVERRIDE = `mrmak_chat_${session.id}`;
     const proc = pty.spawn(command.file, command.args, ptyOptions({ cwd: session.cwd, env, cols: session.cols, rows: session.rows }));
     session.process = proc;

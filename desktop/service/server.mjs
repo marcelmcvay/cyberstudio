@@ -16,7 +16,7 @@ import { taskTitle } from './titles.mjs';
 import { taskEffort, workerEfforts, effortAgents } from './effort.mjs';
 import { recentConversations } from './conversations.mjs';
 import { Workspace, localDay } from './workspace.mjs';
-import { team } from './team.mjs';
+import { TEAM_TASKS, team, teamRole } from './team.mjs';
 import { QuickActions } from './quick-actions.mjs';
 import { defaultVoiceStyle, voiceSession } from './voice-profile.mjs';
 import { NativeSettings } from './native-settings.mjs';
@@ -78,6 +78,20 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
     if (selectedId === id) { selectedId = sessions.active()[0]?.id || null; settings.selectedId = selectedId; scheduleSettings(); broadcast('selection', { selectedId }); }
     return { closed: true, savedInHistory: true };
   };
+  // A role brings its agent, model and effort from the team plan. A chosen agent or
+  // effort wins; a model only fits the agent it was chosen for.
+  const withRole = async args => {
+    if (!args.role) return args;
+    const role = await teamRole(repo, String(args.role));
+    const agent = args.agent || role.agent;
+    return { ...args, agent, name: args.name || role.label, model: args.model || (agent === role.agent ? role.model : undefined) || undefined, effort: args.effort || role.effort || undefined };
+  };
+  const openTeamChat = async task => {
+    const { name, prompt } = (Object.hasOwn(TEAM_TASKS, task) && TEAM_TASKS[task]) || (() => { throw new Error('Choose build, review or models.'); })();
+    const agent = inventory().find(item => item.id === 'claude')?.available ? 'claude' : 'codex';
+    const session = await sessions.create({ agent, name, prompt, effort: settings.agentEffort?.[agent] || 'high', bypass: settings.defaultBypass === true });
+    focus(session.id); return session;
+  };
   const attach = async (id, paths, coordinator = false) => {
     const session = sessions.get(id);
     const verified = await attachments.paths(paths);
@@ -98,9 +112,13 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         case 'open_chat': {
           if (args.bypass != null && typeof args.bypass !== 'boolean') throw new Error('Choose a valid chat permission setting.');
           if (args.bypass === true && settings.defaultBypass !== true) throw new Error('To enable bypass, choose it yourself in New chat or Settings. Cy cannot raise the selected permission level.');
-          const session = await sessions.create({ ...args, name: taskTitle(args.name), effort: taskEffort(latestRequest, args.effort), bypass: args.bypass === false ? false : settings.defaultBypass === true });
+          if (!args.role && !args.agent) throw new Error('Choose a team role or an agent.');
+          const { prompt: _prompt, ...options } = await withRole(args);
+          const session = await sessions.create({ ...options, name: taskTitle(args.name), effort: taskEffort(latestRequest, options.effort), bypass: args.bypass === false ? false : settings.defaultBypass === true });
           focus(session.id); return session;
         }
+        case 'list_team': { const { agents, ...plan } = await team(repo); return { ...plan, roles: agents.map(({ id, label, description, active, agent, model, effort, checked }) => ({ id, label, description, active, agent, model: model || 'the agent default', effort, modelChecked: checked })) }; }
+        case 'open_team_chat': return openTeamChat(args.task);
         case 'read_chat': return sessions.read(args.id);
         case 'send_to_chat': return sessions.input(args.id, args.text, { coordinator: true, submit: true });
         case 'attach_files': return attach(args.id, args.paths, true);
@@ -209,6 +227,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         }
         if (method === 'GET' && url.pathname === '/api/workspace') return json(response, 200, await registry());
         if (method === 'GET' && url.pathname === '/api/team') return json(response, 200, await team(repo));
+        if (method === 'POST' && url.pathname === '/api/team/chat') return json(response, 201, await openTeamChat(data.task));
         if (method === 'GET' && url.pathname === '/api/ledger') {
           // Month-to-date paid generation spend from ledger/spend.csv (written by scripts/ledger.mjs).
           const keys = parseEnv(await readFile(path.join(repo, '.env'), 'utf8').catch(() => ''));
@@ -311,8 +330,9 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           await saveSettings(); broadcast('settings', { settings }); return json(response, 200, settings);
         }
         if (method === 'POST' && url.pathname === '/api/sessions') {
-          const effort = effortAgents.includes(data.agent) ? data.effort || settings.agentEffort?.[data.agent] : undefined;
-          const session = await sessions.create({ ...data, effort, bypass: data.bypass ?? settings.defaultBypass });
+          const { prompt: _prompt, ...options } = await withRole(data);
+          const effort = effortAgents.includes(options.agent) ? options.effort || settings.agentEffort?.[options.agent] : undefined;
+          const session = await sessions.create({ ...options, effort, bypass: data.bypass ?? settings.defaultBypass });
           // The last five working folders, newest first, for New chat (C-17).
           settings.recentFolders = [session.cwd, ...(settings.recentFolders || []).filter(folder => folder !== session.cwd)].slice(0, 5);
           scheduleSettings(); broadcast('settings', { settings });

@@ -3,7 +3,7 @@ export type Effort = 'medium' | 'high' | 'xhigh' | 'max'
 export interface AgentInfo { id: AgentId; label: string; color: string; available: boolean; subscription: boolean; command?: string }
 export interface ChatSession {
   id: string; name: string; agent: AgentId; cwd: string; bypass: boolean
-  effort?: Effort
+  effort?: Effort; role?: string; model?: string
   status: 'starting' | 'running' | 'stopped' | 'exited'; createdAt: string
   lastOutputAt: string | null; lastInputAt: string | null; nativeId: string | null
   attention: boolean; cols: number; rows: number; exitCode?: number | null

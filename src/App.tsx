@@ -5,6 +5,8 @@ import { parseHash, entityHash, type Route } from './lib/route'
 import { viewStep, signature, loadSeen, saveSeen } from './lib/views'
 import { agentGroups, agentItemCount, entityStep, isRowStep } from './lib/sections'
 import { homeTarget } from './lib/home'
+import { MAP_ROUTE, TEAM_ROUTE, currentMilestone, needsOf, processOf, stagePages } from './lib/process'
+import { publishLook } from './lib/workspace-theme'
 import type { ViewRow } from './components/Sidebar'
 import MakLogo from './components/MakLogo'
 import Sidebar from './components/Sidebar'
@@ -14,6 +16,9 @@ import HomeGrid from './components/HomeGrid'
 import ReportBoundary from './components/ReportBoundary'
 import AgentContextIndex from './components/AgentContextIndex'
 import HomeLabel from './components/HomeLabel'
+import ProcessRail from './components/ProcessRail'
+import ProcessMap from './components/ProcessMap'
+import TeamView from './components/TeamView'
 import { contentUrl, freshWorkspaceWindow, isDesktop } from './desktop/client'
 
 const Compare3D = lazy(() => import('./components/Compare3D'))
@@ -69,6 +74,14 @@ export default function App() {
   }, [])
 
   const entities = workspace?.entities ?? []
+  const look = workspace?.look
+  useEffect(() => { if (workspace) publishLook(look) }, [workspace, look])
+
+  // The process map: which milestone is being read, and which stage the open page is in.
+  const process = processOf(workspace)
+  const [milestoneId, setMilestoneId] = useState<string | null>(null)
+  const milestone = process && (process.milestones.find(m => m.id === milestoneId) ?? currentMilestone(process))
+  const pagesByStage = process ? process.stages.map(stage => stagePages(stage, entities)) : []
   const entity = entities.find(e => e.id === route.id) ?? null
   const views = workspace?.views ?? []
   const view = views.find(v => v.id === viewId) ?? null
@@ -85,6 +98,9 @@ export default function App() {
   // A direct route opens any tab, flagged or not; the default stays on the card's own row.
   const stepIndex = entity ? entityStep(entity, route.step) : -1
   const step = entity?.steps[stepIndex]
+  const activeStage = !entity ? -1 : pagesByStage.findIndex(pages => pages.some(page => page.entity.id === entity.id && page.index === stepIndex))
+  const onMap = !!process && route.id === MAP_ROUTE
+  const onTeam = route.id === TEAM_ROUTE
   const reportUrl = entity && step ? contentUrl(`/workspace/${entity.folder}/${step.path}`) : null
 
   // Hash → state: entity links navigate natively; this also covers back/forward.
@@ -104,7 +120,7 @@ export default function App() {
       const frames = [...document.querySelectorAll('iframe')].map(f => f.contentWindow)
       if (!ev.source || !frames.includes(ev.source as Window)) return
       const hash = ev.data?.type === 'mrmak:open' ? ev.data.hash : null
-      if (typeof hash === 'string' && /^#\/[\w.-]+(\/\d+)?$/.test(hash)) window.location.hash = hash
+      if (typeof hash === 'string' && /^#\/~?[\w.-]+(\/\d+)?$/.test(hash)) window.location.hash = hash
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
@@ -156,7 +172,7 @@ export default function App() {
   // Home: the registry's start page. A fresh window opens there, ahead of the route an
   // agent showed last; reloads and explicit links keep their own route.
   const home = homeTarget(workspace)
-  const homeHash = home?.hash ?? null
+  const homeHash = home?.hash ?? (process ? `#/${MAP_ROUTE}` : null)
   const launching = useRef(isDesktop ? freshWorkspaceWindow : !window.location.hash)
   useEffect(() => {
     if (!workspace || offline || !launching.current) return
@@ -253,7 +269,7 @@ export default function App() {
   }
 
   return (
-    <div className={`app-layout${collapsed ? ' sidebar-collapsed' : ''}${navigation ? ' has-project-nav' : ''}`} data-entity={route.id}>
+    <div className={`app-layout${collapsed ? ' sidebar-collapsed' : ''}${navigation ? ' has-project-nav' : ''}${process ? ' has-process' : ''}`} data-entity={route.id}>
       <Sidebar
         pinned={pinned}
         grouped={grouped}
@@ -293,7 +309,12 @@ export default function App() {
       </button>
 
       <main className="main">
-        <Topbar
+        {process && milestone && (
+          <ProcessRail process={process} milestoneId={milestone.id} onMilestone={setMilestoneId} pages={pagesByStage} activeStage={activeStage} route={route.id} cardsOpen={!entity && !onMap && !onTeam} onCards={goHome} />
+        )}
+        {/* With a process the rail is the navigation: one slim row holds the page's tabs and the readout. */}
+        <div className={process ? 'stage-bar' : 'header-rows'}>
+        {(!process || entity) && <Topbar
           entity={entity}
           stepIndex={stepIndex}
           onStep={selectStep}
@@ -302,19 +323,26 @@ export default function App() {
           // tab helps nobody, so the external link is hidden for those.
           reportUrl={step?.viewer ? null : reportUrl}
           onAgentIndex={card => setAgentIndex({ card })}
-          home={home ? { active: onLanding, onGo: goLanding } : null}
-        />
-        {onLanding && home && step && workspace.home && (
+          home={home && !process ? { active: onLanding, onGo: goLanding } : null}
+          hasProcess={!!process}
+          stage={process && activeStage >= 0 ? { label: process.stages[activeStage].label, pages: pagesByStage[activeStage] } : null}
+        />}
+        {!process && onLanding && home && step && workspace.home && (
           <HomeLabel key={home.hash} home={workspace.home} entity={home.entity} stepPath={step.path} />
         )}
         <Readout />
+        </div>
 
         <div
           className="content"
-          {...(entity && step && { id: 'step-panel', role: 'tabpanel', ...(isRowStep(entity, step) ? { 'aria-labelledby': `step-tab-${stepIndex}` } : { 'aria-label': step.name }) })}
+          {...(entity && step && { id: 'step-panel', role: 'tabpanel', ...(activeStage < 0 && isRowStep(entity, step) ? { 'aria-labelledby': `step-tab-${stepIndex}` } : { 'aria-label': step.name }) })}
         >
-          <ReportBoundary key={reportUrl || 'home'} onHome={goHome}>
-          {entity && reportUrl && step?.viewer === 'compare3d' ? (
+          <ReportBoundary key={reportUrl || (onMap || onTeam ? route.id : 'home')} onHome={goHome}>
+          {onMap && process && milestone ? (
+            <ProcessMap process={process} milestoneId={milestone.id} onMilestone={setMilestoneId} pages={pagesByStage} needs={needsOf(process, milestone, entities)} focus={route.step} />
+          ) : onTeam ? (
+            <TeamView process={process} />
+          ) : entity && reportUrl && step?.viewer === 'compare3d' ? (
             <Suspense fallback={<div className="boot"><MakLogo size={56} animated={false} /></div>}><Compare3D
               key={reportUrl}
               manifestUrl={reportUrl}

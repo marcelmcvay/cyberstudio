@@ -1,0 +1,105 @@
+/* Visual documents: a Markdown file laid out as a designed page. Shared tokens only. */
+.vdoc{flex:1;min-height:0;height:100%;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(24px,4vw,64px);padding:0 clamp(20px,3.5vw,52px);background:var(--bg);container-type:inline-size}
+.vdoc-path{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:48px 0 24px 6px;scrollbar-width:none}
+.vdoc-path ol{position:relative;list-style:none;padding-left:18px}
+.vdoc-path ol::before{content:"";position:absolute;left:3px;top:14px;bottom:14px;width:1px;background:var(--hairline-strong)}
+.vdoc-path li{position:relative}
+.vdoc-path button{width:100%;padding:6px 0;border:0;background:none;color:var(--text-muted);font:400 13px/1.35 var(--font-body);text-align:left;cursor:pointer}
+.vdoc-path button::before{content:"";position:absolute;left:-18px;top:11px;width:7px;height:7px;border:1px solid var(--text-muted);background:var(--bg);transform:rotate(45deg)}
+.vdoc-path button:hover{color:var(--text-bright)}
+.vdoc-path button:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.vdoc-path button[aria-current]{color:var(--servo)}
+.vdoc-path button[aria-current]::before{background:var(--servo);border-color:var(--servo)}
+.vdoc-body{max-width:980px;padding:48px 0 120px}
+.vdoc .mak-markdown{max-width:none;margin:0;padding:0;font-size:16px;line-height:1.7;color:var(--text)}
+.vdoc .mak-markdown>:is(p,ul,ol,h3,h4,blockquote){max-width:68ch}
+.vdoc .mak-markdown>*+*{margin-top:1em}
+.vdoc .mak-markdown h3{margin-top:2em;font:600 20px/1.3 var(--font-display);color:var(--text-bright)}
+.vdoc .mak-markdown>h3:first-child{margin-top:0}
+.vdoc .mak-markdown>.doc-block{margin:26px 0}
+.vdoc-lead .mak-markdown h1{font:500 clamp(38px,6vw,68px)/1.04 var(--font-report);color:var(--text-bright)}
+.vdoc-lead .mak-markdown>p{font-size:18px;color:var(--text-dim)}
+.vdoc-section{padding-top:76px;outline:none}
+.vdoc-section>h2{margin-bottom:22px;font:500 clamp(26px,3.4vw,38px)/1.15 var(--font-report);color:var(--servo);text-wrap:balance}
+
+.doc-block{color:var(--text)}
+.doc-block :is(ul,ol){list-style:none;padding:0}
+.mak-markdown .doc-block li+li{margin-top:0}
+.doc-block h4,.mak-markdown .doc-block h4{margin:0;font:600 16px/1.3 var(--font-body);letter-spacing:0;color:var(--text-bright)}
+.doc-block p{font-size:14.5px;line-height:1.55;color:var(--text-dim)}
+.doc-block small{font-size:12.5px;color:var(--text-muted)}
+.doc-block :is(img){display:block;width:100%;max-height:none;border-radius:0}
+.doc-block [data-tone=accent]{--t:var(--servo)}
+.doc-block [data-tone=highlight]{--t:var(--nutrient)}
+
+.doc-hero figure,.doc-gallery figure{border:1px solid var(--hairline-strong);background:var(--surface-solid)}
+.doc-hero img{aspect-ratio:21/10;object-fit:cover}
+.doc-hero figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;padding:10px 14px;font-size:13px;color:var(--text-muted)}
+.doc-hero figcaption b{font-weight:500;color:var(--text)}
+
+.doc-strip dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;border:1px solid var(--hairline-strong);background:var(--hairline)}
+.doc-strip dl>div{padding:15px 17px 17px;background:var(--bg)}
+.doc-strip dt{font-size:12.5px;color:var(--text-muted)}
+.doc-strip dd b{display:block;margin:3px 0 4px;font:600 18px/1.3 var(--font-display);color:var(--t,var(--text-bright))}
+.doc-strip dd span{font-size:13.5px;line-height:1.5;color:var(--text-dim)}
+
+.doc-cards>ul,.doc-dials>ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.doc-cards li{display:flex;flex-direction:column;gap:7px;padding:17px 18px 19px;border:1px solid var(--hairline);border-top-color:var(--t,var(--hairline-strong));background:var(--surface-1)}
+.doc-cards li>a{margin:-17px -18px 8px}
+.doc-cards li h4{color:var(--t,var(--text-bright))}
+
+.vdoc .mak-markdown .doc-versus table{display:table;border:0;font-size:15px}
+.vdoc .mak-markdown .doc-versus :is(th,td){padding:13px 18px;border:0;border-top:1px solid var(--hairline);background:none;color:var(--text);vertical-align:top}
+.vdoc .mak-markdown .doc-versus thead :is(th,td){border:0;padding-bottom:15px;font:600 19px/1.3 var(--font-display);color:var(--t,var(--text-bright))}
+.vdoc .mak-markdown .doc-versus thead th small{display:block;margin-top:3px;font:400 13.5px/1.4 var(--font-body)}
+.vdoc .mak-markdown .doc-versus tbody th{width:24%;padding-left:0;font-weight:400;color:var(--text-muted)}
+.vdoc .mak-markdown .doc-versus :is(td,th)[data-tone]{background:color-mix(in srgb,var(--t) 7%,transparent)}
+
+.doc-flow figure{padding:22px 22px 18px;border:1px solid var(--hairline);background:var(--surface-1)}
+.doc-flow ol{display:flex;flex-wrap:wrap;gap:12px 26px}
+.doc-flow li{position:relative;flex:1 1 104px;padding:12px 13px;border:1px solid var(--t,var(--hairline-strong));background:var(--bg)}
+.doc-flow li:not(:last-child)::after{content:"→";position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);font-size:14px;color:var(--text-muted)}
+.doc-flow li b{display:block;font-size:15px;color:var(--t,var(--text-bright))}
+.doc-flow li span{font-size:13px;line-height:1.4;color:var(--text-muted)}
+.doc-flow figcaption{position:relative;margin:14px 24px 0;padding-top:12px;border:solid var(--servo);border-width:0 1px 1px;padding-bottom:10px;text-align:center;font-size:13.5px;color:var(--servo)}
+
+.doc-dials li{display:flex;flex-direction:column;gap:9px;padding:0 0 16px;border:1px solid var(--hairline);background:var(--surface-1)}
+.doc-dials li>:not(a){margin-inline:16px}
+.doc-dials li>:first-child:not(a){margin-top:16px}
+.doc-dials img{aspect-ratio:16/9;object-fit:cover}
+.dial-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.dial-head h4{color:var(--t,var(--text-bright))}
+.doc-dials dl{margin-top:auto;padding-top:6px}
+.doc-dials dl>div{display:flex;align-items:center;gap:12px;font-size:13px;line-height:1.8}
+.doc-dials dt{width:58px;color:var(--text-muted)}
+.doc-dials dd{display:flex;align-items:center;gap:10px;color:var(--text-dim)}
+.dial{display:inline-flex;gap:3px}
+.dial i{width:14px;height:7px;border:1px solid var(--text-muted)}
+.dial i.on{background:var(--servo);border-color:var(--servo)}
+
+.doc-swatches ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.doc-swatches li{display:flex;flex-direction:column;gap:3px;border:1px solid var(--hairline);padding:0 12px 13px;font-size:13.5px}
+.doc-swatches button{height:74px;margin:0 -12px 9px;border:0;border-bottom:1px solid var(--hairline);cursor:copy}
+.doc-swatches button:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.mak-markdown .doc-swatches code{padding:0;background:none;color:var(--text-muted)}
+.doc-swatches span{line-height:1.45;color:var(--text-dim)}
+
+.doc-gallery ul{display:flex;gap:14px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity}
+.doc-gallery ul:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.doc-gallery li{flex:none;scroll-snap-align:start}
+.mak-markdown .doc-gallery img{width:auto;max-width:none;height:clamp(190px,30vh,320px)}
+.doc-gallery figcaption{padding:9px 12px;font-size:13px;color:var(--text-dim)}
+
+.doc-road ol{border-top:1px solid var(--hairline)}
+.doc-road li{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:18px;padding:17px 0;border-bottom:1px solid var(--hairline)}
+.doc-road li[data-tone]{padding-inline:14px;background:color-mix(in srgb,var(--t) 8%,transparent)}
+.road-id{font:500 21px/1.2 var(--font-mono);color:var(--t,var(--text-muted))}
+.doc-road li p{margin-top:4px;max-width:64ch}
+.doc-road li small{color:var(--t,var(--text-muted))}
+
+.mak-markdown .doc-quote blockquote{border:0;background:none;padding:6px 0}
+.mak-markdown .doc-quote p{max-width:24ch;font:500 clamp(28px,4vw,46px)/1.15 var(--font-report);color:var(--text-bright);text-wrap:balance}
+.doc-quote cite{display:block;margin-top:14px;max-width:60ch;font:400 15px/1.55 var(--font-body);color:var(--text-dim)}
+.doc-broken{padding:14px 16px;border:1px solid var(--red)}
+@media(max-width:900px){.vdoc{grid-template-columns:minmax(0,1fr)}.vdoc-path{display:none}.vdoc-body{padding-top:28px}}
+@media(prefers-reduced-motion:no-preference){.vdoc{scroll-behavior:smooth}}

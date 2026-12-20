@@ -24,6 +24,14 @@ Use local output paths, meaningful alt text and lazy loading. Keep motion
 studies playable with native video controls. Wide tables must scroll within
 the report. Never cover the document close button with the Files rail.
 
+Design documents, art bibles and pitches can be visual documents: Markdown with
+`doc:` blocks. Read `docs/visual-documents.md` in the studio kit for the blocks.
+
+When the registry has a `process`, keep it true. After work lands, update the
+stage's `state` for the current milestone, its `note` and what it `needs` from a
+person. Add new cards to the stage they belong to through `pages`, or nobody will
+find them from the rail. `docs/customization.md` lists the fields.
+
 Update `workspace/workspace.json` with a stable ID, category, folder, readable
 title, creation date, last updated date and steps. `sample: true` is reserved for
 starter examples; ordinary work uses normal archiving behavior.

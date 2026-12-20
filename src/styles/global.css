@@ -471,7 +471,7 @@ button:focus-visible {
 .app-layout:not([data-entity="my-dream-game"]) .step-tabs{background:transparent;border:0;gap:5px;padding:0}
 .app-layout:not([data-entity="my-dream-game"]) .step-tab{border:1px solid var(--hairline);padding:6px 10px;color:var(--text-muted);border-radius:2px;font:500 10.5px/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
 .app-layout:not([data-entity="my-dream-game"]) .step-tab:hover{color:var(--text);border-color:var(--hairline-strong)}
-.app-layout:not([data-entity="my-dream-game"]) .step-tab.active{border-color:var(--servo);color:var(--bg);background:var(--servo)}
+.app-layout:not([data-entity="my-dream-game"]) .step-tab.active{border-color:var(--servo);color:var(--on-accent);background:var(--servo)}
 
 .step-tab {
   padding: 4px 12px;

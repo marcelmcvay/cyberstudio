@@ -35,6 +35,7 @@
   --flesh: #c2ab9c;
   --oxblood: #c23a52;
   --cy: #6dff8a;
+  --on-accent: var(--bg); /* text on a servo fill */
 
   --pink: var(--servo);
   --pink-bright: var(--servo-bright);

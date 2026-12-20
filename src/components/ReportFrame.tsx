@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type IframeHTMLAttributes } from 'react'
-import { useWorkspaceTheme } from '../lib/workspace-theme'
-import { reportThemeCSS } from '../../desktop/service/report-theme.mjs'
+import { tokensFor, useWorkspaceSkin, useWorkspaceTheme } from '../lib/workspace-theme'
+import { reportTokens } from '../lib/skins'
+import { applyReportSkin, reportThemeCSS } from '../../desktop/service/report-theme.mjs'
 import { installFileActions } from '../../desktop/service/report-file-actions.mjs'
 import { workspaceFileActions } from '../lib/download'
 import { handleReviewMessage } from '../lib/review-submissions'
@@ -9,6 +10,7 @@ type Props = Omit<IframeHTMLAttributes<HTMLIFrameElement>, 'src' | 'onLoad'> & {
 
 function ThemedFrame({ url, onLoad, ...props }: Props) {
   const { resolved } = useWorkspaceTheme()
+  const tokens = tokensFor(useWorkspaceSkin().look, resolved)
   const frame = useRef<HTMLIFrameElement>(null)
   useEffect(() => {
     const origin = new URL(url, location.href).origin
@@ -53,6 +55,7 @@ function ThemedFrame({ url, onLoad, ...props }: Props) {
   const applyTheme = useCallback(() => {
     const element = frame.current
     if (!element) return
+    const skin = tokens && reportTokens(tokens)
     // Vite serves reports on the same origin. Desktop content is isolated on a
     // second origin, whose prelude accepts theme messages only from its UI.
     try {
@@ -68,10 +71,11 @@ function ThemedFrame({ url, onLoad, ...props }: Props) {
           ;(doc.head || doc.documentElement).append(style)
         }
         doc.documentElement.dataset.mrmakTheme = resolved
+        applyReportSkin(doc.documentElement, skin)
       }
     } catch { /* Cross-origin reports use the message below. */ }
-    element.contentWindow?.postMessage({ type: 'mrmak:theme', theme: resolved }, new URL(url, location.href).origin)
-  }, [resolved, url])
+    element.contentWindow?.postMessage({ type: 'mrmak:theme', theme: resolved, skin }, new URL(url, location.href).origin)
+  }, [resolved, tokens, url])
   useEffect(applyTheme, [applyTheme])
   return <iframe {...props} ref={frame} src={src} onLoad={() => { applyTheme(); onLoad?.() }} />
 }

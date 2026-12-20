@@ -28,4 +28,24 @@ html[data-mrmak-theme=light]:not([data-mak-theme=custom]) dialog.mak-lightbox{ba
 html[data-mrmak-theme=light]:not([data-mak-theme=custom]) .mak-lightbox .mak-lightbox-toolbar{background:#fff;border-color:#202a4030}
 html[data-mrmak-theme=light]:not([data-mak-theme=custom]) .mak-lightbox .mak-lightbox-caption,html[data-mrmak-theme=light]:not([data-mak-theme=custom]) .mak-lightbox .mak-lightbox-note{color:#505b70}
 html[data-mrmak-theme=light]:not([data-mak-theme=custom]) .mak-lightbox .mak-lightbox-toolbar :is(button,a){background:#f5f6f9!important;color:#232735!important;border-color:#202a4030}
+html[data-mak-skin][data-mak-report]:not([data-mak-theme=custom]){background:var(--mak-bg)!important}
+html[data-mak-skin][data-mak-report=document]:not([data-mak-theme=custom]) body{--bg:var(--mak-bg)!important;--text:var(--mak-text)!important;--pink:var(--mak-accent)!important;background:var(--mak-bg)!important;color:var(--mak-text)!important}
+html[data-mak-skin][data-mak-report=document]:not([data-mak-theme=custom]) :is(h1,h2,h3,h4,strong,th,td){color:var(--mak-text)!important;border-color:var(--mak-border)!important}
+html[data-mak-skin][data-mak-report=document]:not([data-mak-theme=custom]) :is(.card,.mak-card,.obj-card,.verdict,.variant,.title-card,.kpi,main>section,main>header,main>figure,pre,.flow){background:var(--mak-surface)!important;border-color:var(--mak-border)!important}
+html[data-mak-skin][data-mak-report=document]:not([data-mak-theme=custom]) :is(a,code){color:var(--mak-accent)!important}
 `;
+
+/**
+ * Puts the Workspace skin's colours on a report, or takes them off. Runs in the
+ * report's own page too, so it checks every value and uses nothing from this file.
+ */
+export function applyReportSkin(root, skin) {
+  const names = ['--mak-bg', '--mak-surface', '--mak-border', '--mak-text', '--mak-muted', '--mak-accent'];
+  const color = value => typeof value === 'string' && /^(#[0-9a-f]{6}|rgba\([\d., ]{5,40}\))$/i.test(value);
+  const valid = !!skin && typeof skin === 'object' && names.every(name => color(skin[name]));
+  for (const name of names) {
+    if (valid) root.style.setProperty(name, skin[name], 'important');
+    else root.style.removeProperty(name);
+  }
+  if (valid) root.dataset.makSkin = ''; else delete root.dataset.makSkin;
+}

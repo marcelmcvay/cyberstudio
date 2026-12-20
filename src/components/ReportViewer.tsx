@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, desktopState, isDesktop } from '../desktop/client'
 import type { Preview } from '../desktop/types'
-import MarkdownDocument, { MarkdownView } from './MarkdownDocument'
+import MarkdownDocument, { Reader } from './MarkdownDocument'
 import { ZoomImage } from './ImagePreview'
 import { downloadImage } from '../lib/download'
 import ReportFrame from './ReportFrame'
@@ -33,7 +33,7 @@ export default function ReportViewer({ url, title, relativePath }: { url: string
     return () => { controller.abort(); cancelAnimationFrame(paint.current) }
   }, [url, title, relativePath, markdown])
   if (error) return <div className="report-error"><strong>{title}</strong><p>{error}</p><a href={url} target="_blank" rel="noreferrer">Open source file</a></div>
-  if (markdown) return file ? isDesktop ? <MarkdownDocument file={file} /> : <div className="markdown-reader"><MarkdownView text={file.text || ''} baseUrl={url} /></div> : <div className="report-loading">Opening document…</div>
+  if (markdown) return file ? isDesktop ? <MarkdownDocument file={file} /> : <Reader text={file.text || ''} baseUrl={url} /> : <div className="report-loading">Opening document…</div>
   if (image) return <div className="report-image"><nav><span>{title}</span><a href={url} target="_blank" rel="noreferrer">Open original</a><a href={url} onClick={event => { event.preventDefault(); void downloadImage(url, undefined, event.currentTarget).catch(error => setError(error.message)) }}>Download</a></nav><ZoomImage src={url} alt={title} /></div>
   const ready = available && loaded
   return <div className="report-document" aria-busy={!ready}>

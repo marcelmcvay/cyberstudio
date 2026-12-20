@@ -1,0 +1,45 @@
+/* Any skin but the studio's. Tokens arrive inline on <html> (src/lib/skins.ts); these
+   rules only point the older fixed colours at them. The studio skin never matches. */
+.skin-picker{border:0;margin:20px 0 10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.skin-picker legend{margin-bottom:9px;font-size:12px;color:var(--text)}
+.workspace-theme-picker .skin-option{position:relative;display:flex;flex-direction:row;align-items:center;gap:12px;margin:0;padding:8px 10px;border:1px solid var(--hairline);border-radius:var(--radius-sm);cursor:pointer}
+.skin-option.on{border-color:var(--servo);background:var(--pink-dim)}
+.skin-option:has(:disabled){opacity:.55;cursor:default}
+.skin-option:has(:focus-visible){box-shadow:var(--focus-ring)}
+.skin-option input{position:absolute;opacity:0}
+.skin-swatches{display:flex;flex-shrink:0;border:1px solid var(--hairline-strong)}
+.skin-swatches i{width:12px;height:24px}
+.skin-name{font-size:13px;color:var(--text-bright)}
+.skin-name small{display:block;font-size:11.5px;line-height:1.4;color:var(--text-dim)}
+
+html[data-workspace-skin]{background:var(--bg)}
+html[data-workspace-skin] *{scrollbar-color:color-mix(in srgb,var(--text) 30%,var(--bg)) var(--bg)}
+html[data-workspace-skin] ::selection{background:color-mix(in srgb,var(--servo) 35%,transparent)}
+html[data-workspace-skin] body::before{background:radial-gradient(720px 480px at 12% -6%,color-mix(in srgb,var(--servo) 7%,transparent),transparent 65%),radial-gradient(760px 560px at 98% 106%,color-mix(in srgb,var(--nutrient) 5%,transparent),transparent 65%)}
+/* Texture is a background, never an overlay: WebKit lets a layer above a scroller eat wheel events. */
+html[data-workspace-skin] .content{background:var(--bg)}
+html[data-skin-texture=none] body::after,html[data-skin-texture=scanlines] body::after{display:none}
+html[data-skin-texture=scanlines] .content{background-image:repeating-linear-gradient(0deg,color-mix(in srgb,var(--text) 2.5%,transparent) 0 1px,transparent 1px 3px)}
+html[data-workspace-skin] .content :is(.markdown-document,.vdoc){background:none}
+html[data-workspace-skin] :is(.markdown-document,.markdown-editor,.report-document,.report-image,.file-preview,.desktop-boot,.report-document>.report-loading){background:var(--bg);color:var(--text)}
+html[data-workspace-skin] :is(.files-rail,.files-panel){background:var(--sidebar-glass);border-color:var(--hairline);color:var(--text)}
+html[data-workspace-skin] .mak-markdown{color:var(--text)}
+html[data-workspace-skin] .mak-markdown :is(h1,h2,h3,h4,th,strong){color:var(--text-bright);border-color:var(--hairline-strong)}
+html[data-workspace-skin] .mak-markdown>a,html[data-workspace-skin] .mak-markdown :is(p,li,td)>a,html[data-workspace-skin] .report-error a{color:var(--servo)}
+html[data-workspace-skin] .mak-markdown :is(pre,code,th){background:var(--surface-2);border-color:var(--hairline)}
+html[data-workspace-skin] .mak-markdown pre code{background:none}
+html[data-workspace-skin] .mak-markdown :is(td,hr){border-color:var(--hairline-strong)}
+html[data-workspace-skin] .mak-markdown>blockquote{color:var(--text-dim);background:var(--pink-dim);border-color:var(--servo)}
+html[data-workspace-skin] .document-toolbar{border-color:var(--hairline);background:none}
+html[data-workspace-skin] .home .entity-card:not([data-entity="my-dream-game"]),html[data-workspace-skin] .home .entity-card:not([data-entity="my-dream-game"]):hover{background:var(--surface-solid)}
+html[data-workspace-skin] :is(.sidebar-item.pinned,.sidebar-item.active){background:var(--pink-dim)}
+html[data-workspace-skin] .sidebar-item.pinned:not(.active){background:var(--amber-dim)}
+html[data-workspace-skin] :is(.sidebar-collapse:hover,.open-ext:hover){border-color:var(--servo)}
+html[data-workspace-skin] :is(.rail-tool,.file-row,.settings-scroll label,.settings-scroll h3,.mcp-server h3,.mcp-summary strong){color:var(--text)}
+html[data-workspace-skin] :is(.rail-tool.active,.rail-tool:hover){background:var(--pink-dim);color:var(--servo)}
+html[data-workspace-skin] :is(.settings-scroll p,.setting-toggle small,.skill-locations p,.file-tree-note,.file-filter,.file-row small,.files-panel footer,.mcp-summary p,.mcp-note,.mcp-state,.mcp-subtitle,.mcp-endpoint,.mcp-sources,.mcp-check>span,.mcp-check-time,.mcp-footer p,.desk-muted,.desk-icon){color:var(--text-dim)}
+html[data-workspace-skin] :is(.settings-scroll select,.file-path,.mcp-filters select,.file-mode,.mcp-server,.skill-locations button,.file-shortcuts button,.mcp-check button,.link-intake,.link-intake input){background:var(--surface-2);color:var(--text);border-color:var(--hairline-strong)}
+html[data-workspace-skin] :is(.settings-scroll section,.mcp-sources>div,.mcp-footer){border-color:var(--hairline)}
+html[data-workspace-skin] :is(.file-row.selected,.file-mode button.selected,.skill-locations button[aria-pressed=true]){background:var(--pink-dim);color:var(--servo);border-color:var(--servo)}
+html[data-workspace-skin] :is(.file-row>svg,.file-reveal,.file-path button,.mcp-provider,.mcp-sources button,.files-panel .mcp-footer button){color:var(--servo)}
+html[data-workspace-skin] :is(input[type=checkbox],input[type=radio]){accent-color:var(--servo)}

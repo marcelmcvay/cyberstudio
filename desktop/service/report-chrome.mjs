@@ -1,7 +1,7 @@
 import {createReadStream} from 'node:fs';
 import {Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
-import {reportThemeCSS} from './report-theme.mjs';
+import {applyReportSkin, reportThemeCSS} from './report-theme.mjs';
 import {installFileActions} from './report-file-actions.mjs';
 
 // Shared browser chrome and external-link routing. The selected reader theme
@@ -19,9 +19,10 @@ ${reportThemeCSS}
 (() => {
   (${installFileActions.toString()})(window, { bridgeOrigin: ${trustedOrigin} });
   const setTheme = theme => { if (theme === 'dark' || theme === 'light') document.documentElement.dataset.mrmakTheme = theme; };
+  const applySkin = ${applyReportSkin.toString()};
   setTheme('${theme}');
   window.addEventListener('message', event => {
-    if (event.source === parent && event.origin === ${trustedOrigin} && event.data?.type === 'mrmak:theme') setTheme(event.data.theme);
+    if (event.source === parent && event.origin === ${trustedOrigin} && event.data?.type === 'mrmak:theme') { setTheme(event.data.theme); applySkin(document.documentElement, event.data.skin); }
   });
   const route = event => {
     const link = event.target.closest?.('a[href]');

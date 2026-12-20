@@ -8,6 +8,7 @@ import WorkspaceFileActions from './components/WorkspaceFileActions'
 import './styles/tokens.css'
 import './styles/global.css'
 import './styles/workspace-theme.css'
+import './styles/skins.css'
 
 // This entrypoint mounts once; it is not a Fast Refresh component module.
 // eslint-disable-next-line react-refresh/only-export-components

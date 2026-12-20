@@ -16,6 +16,7 @@ import { taskTitle } from './titles.mjs';
 import { taskEffort, workerEfforts, effortAgents } from './effort.mjs';
 import { recentConversations } from './conversations.mjs';
 import { Workspace, localDay } from './workspace.mjs';
+import { team } from './team.mjs';
 import { QuickActions } from './quick-actions.mjs';
 import { defaultVoiceStyle, voiceSession } from './voice-profile.mjs';
 import { NativeSettings } from './native-settings.mjs';
@@ -207,6 +208,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           return json(response, 200, { repo, contentBase: `${files.origin}/view/${files.repoGrant}`, agents: inventory(), sessions: sessions.list(), settings, selectedId, notices, coordinator: coordinator.state, voice: { configured: !!(keys.OPENAI_API_KEY || keys.OPENAI_KEY || process.env.OPENAI_API_KEY), owner: voiceOwner }, voiceHistory, operations: [...coordinator.operations.values(), ...quick.operations.values()].sort((a, b) => a.at.localeCompare(b.at)).slice(-30) });
         }
         if (method === 'GET' && url.pathname === '/api/workspace') return json(response, 200, await registry());
+        if (method === 'GET' && url.pathname === '/api/team') return json(response, 200, await team(repo));
         if (method === 'GET' && url.pathname === '/api/ledger') {
           // Month-to-date paid generation spend from ledger/spend.csv (written by scripts/ledger.mjs).
           const keys = parseEnv(await readFile(path.join(repo, '.env'), 'utf8').catch(() => ''));
@@ -297,6 +299,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           if (Number.isInteger(data.terminalFontSize) && data.terminalFontSize >= 10 && data.terminalFontSize <= 24) settings.terminalFontSize = data.terminalFontSize;
           if (['focus', 'original'].includes(data.terminalAppearance)) settings.terminalAppearance = data.terminalAppearance;
           if (['dark', 'light', 'system'].includes(data.workspaceTheme)) settings.workspaceTheme = data.workspaceTheme;
+          if (['studio', 'project', 'blueprint', 'phosphor', 'ink'].includes(data.workspaceSkin)) settings.workspaceSkin = data.workspaceSkin;
           if (['medium', 'high'].includes(data.coordinatorEffort)) settings.coordinatorEffort = data.coordinatorEffort;
           if (['cedar', 'marin'].includes(data.voiceName)) settings.voiceName = data.voiceName;
           // Reasoning effort for new chats, remembered per agent (C-27).

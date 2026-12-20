@@ -2,6 +2,12 @@
 
 Newest first. Date, decision, who decided, why.
 
+## 2026-12-20
+
+- **A project can have a process, and it becomes the main navigation.** Marcel asked, Producer designed. Stages of work are stations on a line across the top. Milestones are laps of that line. Stages lead because they hold in any project; milestones and document chapters change. The line runs along the top because it reads as time, and the side stays free for a document's own path.
+- **Skins, with one that wears the project.** Marcel. Five looks from one small palette each. Chameleon reads the project's `look` and is the default when there is one. The studio look stays as it was.
+- **Visual documents stay Markdown.** Producer. Layout blocks are JSON in fences, so a design document can be edited by hand and compared line by line.
+
 ## 2026-10-12
 
 - **Machines with moving parts are built in Blender, not split from a generated mesh.** Marcel. Tripo's part segmentation (segment v2, balanced) was tested on two machine meshes. It splits by shape, not by motion: one moving part came out as a usable body, the other broke into seven, and every part was an open shell with no pivot. The `segment` command stays in the Tripo client for inspection.

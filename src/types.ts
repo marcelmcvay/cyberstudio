@@ -115,8 +115,84 @@ export interface CurrentModelRecord {
   [key: string]: unknown
 }
 
+/**
+ * Where one stage stands in one milestone. `waiting` needs a person. A stage left
+ * out of a milestone counts as later, or as skipped once that milestone is over.
+ */
+export type StageState = 'done' | 'now' | 'waiting' | 'next' | 'later' | 'parked' | 'skipped'
+
+export interface ProcessStage {
+  id: string
+  label: string
+  /** The question this stage answers, in a few words. */
+  asks?: string
+  /** The pages that belong to it, in reading order. Tab names are matched exactly. */
+  pages?: { label?: string; entity: string; step?: string }[]
+  /** Agent file names without .md, as in .claude/agents. */
+  crew?: string[]
+  /** People who own part of it. */
+  people?: string[]
+  /** State by milestone ID. */
+  state?: Record<string, StageState>
+  /** One line on where it stands now. */
+  note?: string
+  /** What it needs from a person, shown while the stage is waiting. The card and tab say where to look. */
+  needs?: { text: string; entity?: string; step?: string }[]
+}
+
+export interface ProcessMilestone {
+  id: string
+  title: string
+  state: 'done' | 'closed' | 'now' | 'next' | 'later'
+  /** Done when. */
+  goal?: string
+  /** An https link to the playable or published result. */
+  link?: string
+}
+
+/**
+ * The project's process map: the stages of work along the top bar, run once per
+ * milestone. With it, the menu starts folded and a page's tabs are its stage's pages.
+ */
+export interface WorkspaceProcess {
+  title: string
+  tagline?: string
+  intro?: string
+  stages: ProcessStage[]
+  milestones: ProcessMilestone[]
+  /** What carries from the last stage back to the first. */
+  loop?: string
+}
+
+/** The project's look, for the Chameleon skin. Colours are #rrggbb. */
+export interface WorkspaceLook {
+  name: string
+  palette: {
+    /** The page. */
+    ground: string
+    /** Text. */
+    ink: string
+    /** Live state, links and the selected item. */
+    accent: string
+    /** What needs a person. */
+    highlight: string
+    /** Hairlines and brackets. Defaults to the accent. */
+    line?: string
+    /** Raised panels. Derived when omitted. */
+    panel?: string
+  }
+  /** Headings. Default keeps the studio's. */
+  headings?: 'studio' | 'mono'
+  corners?: 'studio' | 'square'
+  texture?: 'grain' | 'scanlines' | 'none'
+}
+
 export interface WorkspaceState {
   entities: WorkspaceEntity[]
+  /** Optional process map; see WorkspaceProcess. */
+  process?: WorkspaceProcess
+  /** Optional project look; see WorkspaceLook. */
+  look?: WorkspaceLook
   /** Extra menu views next to the default grouping by category. */
   views?: WorkspaceView[]
   /** Optional quick links above the ordinary card list. */

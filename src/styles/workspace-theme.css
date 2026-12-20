@@ -26,7 +26,7 @@ html[data-workspace-theme=light]{
   --edge-amber:linear-gradient(135deg,#80541b60,#b8321f30 60%,#3a2c2217);
   --shadow-1:0 2px 10px #1821360a;--shadow-2:0 8px 28px #18213618;
   --glow-pink:0 0 20px #b8321f08;--glow-pink-strong:0 0 28px #b8321f14;--glow-amber:0 0 24px #80541b0a;
-  --focus-ring:0 0 0 2px #b8321f70;
+  --focus-ring:0 0 0 2px #b8321f70;--on-accent:#fff;
   --mak-bg:#fff;--mak-surface:#f5f6f9;--mak-border:#3a2c2220;--mak-text:#312b27;--mak-muted:#6c5e54;--mak-accent:#b8321f;
 }
 html[data-workspace-theme=light] *{scrollbar-color:#b0a49c #edf0f4!important}
@@ -38,7 +38,7 @@ html[data-workspace-theme=light] .content{background:var(--bg)}
 html[data-workspace-theme=light] .report-frame,html[data-workspace-theme=light] .file-preview-body iframe{background:#fff;color-scheme:light}
 html[data-workspace-theme=light] .workspace-root .sidebar{box-shadow:20px 0 60px #18213614}
 html[data-workspace-theme=light] .app-layout .step-tab{border-color:var(--hairline);color:var(--text-dim)}
-html[data-workspace-theme=light] .app-layout .step-tab.active{border-color:var(--servo);background:var(--servo);color:#fff}
+html[data-workspace-theme=light] .app-layout .step-tab.active{border-color:var(--servo);background:var(--servo);color:var(--on-accent)}
 html[data-workspace-theme=light] .home .entity-card{background:#fff;border-color:var(--hairline-strong);box-shadow:var(--shadow-1)}
 html[data-workspace-theme=light] .home .entity-card:hover{background:#fff;border-color:#b8321f60;box-shadow:var(--shadow-2)}
 html[data-workspace-theme=light] .home .entity-card .card-desc{color:var(--text-dim)}

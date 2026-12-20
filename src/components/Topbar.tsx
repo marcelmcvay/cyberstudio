@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import type { WorkspaceEntity, WorkspaceSection } from '../types'
 import { isDesktop } from '../desktop/client'
+import type { StagePage } from '../lib/process'
 import { entityStep, foldedTabs, isRowStep, shownSection } from '../lib/sections'
 import BrowserSettings from './BrowserSettings'
 import './sections.css'
@@ -16,6 +17,10 @@ interface TopbarProps {
   onAgentIndex: (id: string) => void
   /** The registry's home page; null when the registry names none. */
   home?: { active: boolean; onGo: () => void } | null
+  /** The process stage this page belongs to. Its pages replace the card's tabs. */
+  stage?: { label: string; pages: StagePage[] } | null
+  /** The process rail above already names the place, so no breadcrumb is needed. */
+  hasProcess?: boolean
 }
 
 const SECTION_LABEL: Record<WorkspaceSection, string> = { history: 'History', agent: 'Agent context' }
@@ -31,9 +36,9 @@ function tabKeys(event: KeyboardEvent<HTMLDivElement>) {
   tabs[(next + tabs.length) % tabs.length].focus()
 }
 
-export default function Topbar({ entity, stepIndex, onStep, onHome, reportUrl, onAgentIndex, home = null }: TopbarProps) {
+export default function Topbar({ entity, stepIndex, onStep, onHome, reportUrl, onAgentIndex, home = null, stage = null, hasProcess = false }: TopbarProps) {
   // With a home page, the card grid is one destination among others: All cards.
-  const gridLabel = home ? 'All cards' : 'Workspace'
+  const gridLabel = home || hasProcess ? 'All cards' : 'Workspace'
   // The History list belongs to one card; opening another card closes it.
   const [historyFor, setHistoryFor] = useState<string | null>(null)
   const historyButton = useRef<HTMLButtonElement>(null)
@@ -55,26 +60,26 @@ export default function Topbar({ entity, stepIndex, onStep, onHome, reportUrl, o
 
   return (
     <div className="topbar" tabIndex={-1}>
-      <nav className="breadcrumb" aria-label="Breadcrumb">
+      {!(hasProcess && stage && !section) && <nav className="breadcrumb" aria-label="Breadcrumb">
         {home && (
           <button
             type="button"
             className={`crumb-home${home.active ? ' active' : ''}`}
             aria-current={home.active ? 'page' : undefined}
-            title="Home: the current model"
+            title="Home"
             onClick={home.onGo}
           >
             <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 7.5 8 2l6 5.5V14H9.8v-4H6.2v4H2z" fill="currentColor" /></svg>
             Home
           </button>
         )}
-        <button className="crumb-link" onClick={onHome}>
+        {!hasProcess && <button className="crumb-link" onClick={onHome}>
           {gridLabel}
-        </button>
+        </button>}
         {entity && (
           <>
-            <span className="crumb-sep">/</span>
-            <span className="crumb-current">{entity.title}</span>
+            {!hasProcess && <span className="crumb-sep">/</span>}
+            <span className="crumb-current">{stage ? stage.label : entity.title}</span>
           </>
         )}
         {entity && section && (
@@ -85,12 +90,20 @@ export default function Topbar({ entity, stepIndex, onStep, onHome, reportUrl, o
               : <button type="button" className="section-back" onClick={onHome}>← Back to {gridLabel}</button>}
           </span>
         )}
-        {!isDesktop && <BrowserSettings />}
-      </nav>
+        {!isDesktop && !hasProcess && <BrowserSettings />}
+      </nav>}
 
       {entity && (
         <div className="topbar-right">
-          {entity.steps.length > 0 && (
+          {stage && (
+            <nav className="step-tabs stage-pages" aria-label={`${stage.label} pages`}>
+              {stage.pages.map(page => {
+                const active = page.entity.id === entity.id && page.index === stepIndex
+                return <a key={page.hash} href={page.hash} className={`step-tab${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>{page.label}</a>
+              })}
+            </nav>
+          )}
+          {!stage && entity.steps.length > 0 && (
             <div className="step-row">
               {row.length > 0 && (
                 <div className="step-tabs" role="tablist" aria-label="Card tabs" onKeyDown={tabKeys}>

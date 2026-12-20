@@ -10,6 +10,12 @@ standard reports, and is saved for the next launch. It also syncs between
 Workspace windows connected to the same local service. Browser Preview has a
 Settings button in the top bar and saves the choice in that browser.
 
+**Skin** sits under the theme. *Shell* is the studio's own look. *Chameleon* wears
+the open project's colours, and is the default when the project has a `look`. Three
+more are built in: Blueprint, Phosphor and Ink. Every skin works in dark and light,
+and text is adjusted until it stays readable. Skins cover Workspace and standard
+reports. Chats and terminals keep their own appearance.
+
 Terminal text settings and tab colors live with Chats. The Win-key shortcut is
 optional: when enabled, a single Win press returns to hidden CyberStudio windows;
 when they are already in view, it opens Start. Win combinations remain normal.
@@ -40,6 +46,51 @@ Keep one pinned project hub with Brief, Plan and Assets tabs. Put lasting source
 files under `projects/<project>/`; keep the pages you read under its Workspace
 folder. Add one card for an independent task, not one card per generated image.
 Related iterations become tabs in the same card. Mark superseded work archived.
+
+## Give a project its own process and look
+
+Both live in the project's `workspace/workspace.json`, beside `entities`.
+
+`process` puts a line across the top: one station per stage of work, from first
+research to play or delivery. Milestones are laps of the same line, so choosing one
+changes what every station says. **Map** shows every milestone at once and what is
+waiting on you. **Team** lists the agents from `.claude/agents/` by stage.
+
+```json
+"process": {
+  "title": "Harbor game", "tagline": "One line.", "intro": "Two sentences.",
+  "milestones": [
+    { "id": "M1", "title": "First dock", "state": "done", "goal": "What proves it." },
+    { "id": "M2", "title": "Storm", "state": "now", "goal": "What proves it." }
+  ],
+  "stages": [
+    { "id": "research", "label": "Research", "asks": "What is true?",
+      "pages": [{ "entity": "harbor", "step": "References", "label": "References" }],
+      "crew": ["art-director"], "people": ["You"],
+      "state": { "M1": "done", "M2": "waiting" },
+      "needs": [{ "text": "Pick a reference", "entity": "harbor", "step": "References" }] }
+  ]
+}
+```
+
+- Milestone `state`: `done`, `closed` (ended unfinished), `now`, `next`, `later`.
+- Stage `state`, per milestone: `done`, `now`, `waiting` (needs a person, say what in
+  `needs`), `next`, `later`, `parked`, `skipped`.
+- `pages` point at existing cards and tabs. A stage with none opens on the map.
+- Choose the stages that fit the work. Six to nine read well.
+
+`look` feeds the Chameleon skin:
+
+```json
+"look": { "name": "Harbor game",
+  "palette": { "ground": "#0b1218", "ink": "#dbe5ea", "accent": "#ff7a59", "highlight": "#f2c14e" },
+  "headings": "mono", "corners": "square", "texture": "scanlines" }
+```
+
+`line` and `panel` colours are optional. `headings` is `studio` or `mono`, `corners`
+is `studio` or `square`, and `texture` is `grain`, `scanlines` or `none`.
+
+Design documents can be laid out too: see [visual documents](visual-documents.md).
 
 ## Optional providers
 

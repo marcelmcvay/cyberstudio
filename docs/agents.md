@@ -9,7 +9,7 @@ Seven roles. One Producer, six subagents. Definitions live in `.claude/agents/`.
 | **Producer** | main session | Briefs, dispatch, verification, `docs/decisions.md`, `docs/board.md`, talking to Marcel | Ships unverified work |
 | **Workspace Engineer** | `workspace-engineer.md` | The CyberStudio app: shell, panels, viewers, service, sync | Touches project assets |
 | **Art Director** | `art-director.md` | Style guide, moodboards, prompt packs, Higgsfield rounds, Midjourney sheets, picks with rationale | Spends past the cap without flagging it |
-| **Asset Smith** | `asset-smith.md` | Image to 3D (Tripo), Blender MCP cleanup, LODs, PBR, glTF export | Calls a mesh engine-ready without an import test |
+| **Asset Smith** | `asset-smith.md` | Modeling in Blender from a brief, image to 3D (Tripo), Blender MCP cleanup, LODs, PBR, glTF export | Calls a mesh engine-ready without an import test |
 | **Archivist** | `archivist.md` | Inbox triage, sidecars, provenance, ledger joins, changelog, human-team intake | Deletes. It only supersedes |
 | **Tech Lead** | `tech-lead.md` | Scene assembly, engine evaluation harness, perf budgets, Strix GPU jobs | Picks the engine. It presents evidence |
 | **QA** | `qa.md` | Acceptance checks, schema and glTF validation, screenshots, smoke tests | Fixes things. It reports |

@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Model something in Blender from a written brief, with the model that is best at it.
+#   scripts/blender/modeler <brief.md> <output folder> [--on strix|local] [--model <id>] [--effort <level>] [--image <file>]...
+#
+# Codex writes the Blender Python, runs it headless, looks at its own renders and
+# corrects itself. The output folder keeps build.py, the renders, the files the brief
+# asks for and report.md. Run it again on the same folder to continue: put notes in
+# the brief. Uses your Codex login, not the generation ledger.
+#
+# Which model, and why: docs/blender-modeling.md. CYBERSTUDIO_MODELER overrides it.
+set -euo pipefail
+KIT="$(cd "$(dirname "$0")/../.." && pwd)"
+MODEL="${CYBERSTUDIO_MODELER:-gpt-6-astra}"; EFFORT=high; ON=strix; IMAGES=(); PLACES=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --on) ON="$2"; shift 2 ;;
+    --model) MODEL="$2"; shift 2 ;;
+    --effort) EFFORT="$2"; shift 2 ;;
+    --image) IMAGES+=(-i "$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"); shift 2 ;;
+    -*) echo "Unknown option $1" >&2; exit 2 ;;
+    *) PLACES+=("$1"); shift ;;
+  esac
+done
+[ ${#PLACES[@]} -eq 2 ] && [ -f "${PLACES[0]}" ] || { sed -n '2,4p' "$0" >&2; exit 2; }
+command -v codex >/dev/null || { echo "Codex CLI is not installed." >&2; exit 1; }
+mkdir -p "${PLACES[1]}"; OUT="$(cd "${PLACES[1]}" && pwd)"
+
+case "$ON" in
+  strix)
+    "$KIT/scripts/strix" status >/dev/null 2>&1 || { echo "The Strix is not answering. Wake it, or use --on local." >&2; exit 1; }
+    JOB="$(basename "$OUT")-$$"
+    "$KIT/scripts/strix" sh <<<"mkdir -p ~/cyberstudio-jobs/out/$JOB" >/dev/null
+    RUN="Blender runs on another computer, the Strix (Windows, RTX 5070 Ti, OptiX).
+- Run your script there:  $KIT/scripts/strix blender build.py <args>
+  It uploads the script and runs it headless with ~/cyberstudio-jobs as the working folder.
+- Have the script write every file to the relative folder out/$JOB/ there.
+- Bring each file back:  $KIT/scripts/strix get cyberstudio-jobs/out/$JOB/<file> .
+- Send an input first if you need one:  $KIT/scripts/strix put <file> cyberstudio-jobs/out/$JOB/
+Leave other files on that computer alone."
+    ;;
+  local)
+    BLENDER="$(command -v blender || echo /Applications/Blender.app/Contents/MacOS/Blender)"
+    RUN="Run your script with:  '$BLENDER' -b --factory-startup --python build.py -- <args>
+If the GPU is not available in this sandbox, render with Cycles on the CPU at low samples."
+    ;;
+  *) echo "--on takes strix or local" >&2; exit 2 ;;
+esac
+
+{ cat <<EOF
+You are the Blender modeler. Build what the brief below asks for.
+
+Work only in this folder: $OUT
+$RUN
+
+How to work:
+1. Read the brief. If build.py and report.md already exist, continue from them.
+2. Put the whole model in build.py. Running it once from an empty scene must make everything. Seed every random call.
+3. Render small previews from the views the brief cares about, and look at them. Fix what is wrong. Repeat until it holds up, at least twice.
+4. Measure, do not assume: print bounds, triangle count and whatever the brief sets limits on.
+5. Write report.md: what you made, measurements against the brief, what is still weak, and how to rerun it. Say plainly what you did not check.
+Blender is version 5.2. Units are meters. Export GLB with Y up unless the brief says otherwise. Do not commit to Git, install anything or download anything.
+
+THE BRIEF
+EOF
+  cat "${PLACES[0]}"; } | (cd "$OUT" && codex exec -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" -s workspace-write -c sandbox_workspace_write.network_access=true --skip-git-repo-check ${IMAGES[@]+"${IMAGES[@]}"} -o "$OUT/last-message.md" -)
+echo "modeler: $MODEL on $ON -> $OUT"

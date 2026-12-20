@@ -4,6 +4,7 @@ Newest first. Date, decision, who decided, why.
 
 ## 2026-12-20
 
+- **Blender modeling from scratch runs on GPT-6 Astra through Codex, led by the Asset Smith.** Marcel asked for the best current model. Producer picked it from the evidence in `docs/blender-modeling.md`. The model is a setting, not a commitment.
 - **A project can have a process, and it becomes the main navigation.** Marcel asked, Producer designed. Stages of work are stations on a line across the top. Milestones are laps of that line. Stages lead because they hold in any project; milestones and document chapters change. The line runs along the top because it reads as time, and the side stays free for a document's own path.
 - **Skins, with one that wears the project.** Marcel. Five looks from one small palette each. Chameleon reads the project's `look` and is the default when there is one. The studio look stays as it was.
 - **Visual documents stay Markdown.** Producer. Layout blocks are JSON in fences, so a design document can be edited by hand and compared line by line.

@@ -1,0 +1,44 @@
+/* Home: the start page's button in the top bar and its landing label.
+   Shared tokens only, so both follow the workspace theme. */
+
+.breadcrumb .crumb-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -4px;
+  padding: 3px 9px 3px 7px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text);
+  font: 500 0.8rem var(--font-body);
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.breadcrumb .crumb-home:hover { color: var(--text-bright); background: var(--surface-2); }
+.breadcrumb .crumb-home.active { border-color: var(--servo); color: var(--text-bright); }
+.breadcrumb .crumb-home:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.breadcrumb .crumb-home svg { flex-shrink: 0; }
+
+/* The landing label, between the top bar and the readout. */
+.home-label {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  padding: 10px 20px 11px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--topbar-glass);
+}
+.home-label-title {
+  margin: 0;
+  font: 600 1.02rem/1.3 var(--font-body);
+  letter-spacing: 0.01em;
+  color: var(--text-bright);
+}
+.home-label-status {
+  margin: 0;
+  font: 400 0.78rem/1.4 var(--font-body);
+  color: var(--text-muted);
+}

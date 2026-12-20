@@ -3,6 +3,7 @@ import { entityHash } from '../lib/route'
 import { contentUrl } from '../desktop/client'
 import './documents.css'
 import { reviewLabel, useReviewCount } from '../lib/reviewCounts'
+import { isRowStep } from '../lib/sections'
 
 /**
  * The design-system card: glass surface over the aura, gradient edge
@@ -23,7 +24,8 @@ export default function MakCard({
   fresh?: boolean
   onOpen?: () => void
 }) {
-  const steps = entity.steps.length
+  // History and agent tabs fold out of the card's tab row, so they are not counted here.
+  const steps = entity.steps.filter(s => isRowStep(entity, s)).length
   const inReview = useReviewCount(entity.id)
   return (
     <a
@@ -41,6 +43,7 @@ export default function MakCard({
       <div className="card-top">
         <span className="chip">{entity.category || 'other'}</span>
         {entity.pinned && <span className="chip chip-pin">pinned</span>}
+        {entity.section === 'history' && <span className="chip chip-history">history</span>}
         {/* Every live card shares the active state, so only what needs the user is shown. */}
         {inReview > 0 ? <span className="review-chip" title={`${reviewLabel(inReview)}. Open Properties to review.`}>{reviewLabel(inReview)}</span>
           : entity.status !== 'active' && <span className={`status-dot ${entity.status}`} title={entity.status} />}

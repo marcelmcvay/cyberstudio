@@ -22,8 +22,16 @@ export function entityHash(id: string, step = -1): string {
   return step >= 0 ? `${base}/${step}` : base
 }
 
-export function resolveStep(count: number, requested: number, preferred?: number): number {
+/**
+ * A valid requested tab always opens. Otherwise the preferred tab, else the last
+ * one; `primary` keeps that fallback to the tabs it accepts, when there are any.
+ */
+export function resolveStep(count: number, requested: number, preferred?: number, primary?: (index: number) => boolean): number {
   const valid = (value: number | undefined): value is number =>
     typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < count
-  return valid(requested) ? requested : valid(preferred) ? preferred : count - 1
+  if (valid(requested)) return requested
+  const accepted = (index: number) => !primary || primary(index)
+  if (valid(preferred) && accepted(preferred)) return preferred
+  for (let index = count - 1; index >= 0; index--) if (accepted(index)) return index
+  return valid(preferred) ? preferred : count - 1
 }

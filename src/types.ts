@@ -8,7 +8,21 @@ export interface WorkspaceStep {
    * Scene3DManifest JSON: several GLBs placed in one scene, in meters.
    */
   viewer?: 'compare3d' | 'scene3d'
+  /** Omitted = main navigation. See WorkspaceSection. */
+  section?: WorkspaceSection
 }
+
+/**
+ * A lower-priority home for a card or tab. Absent means main navigation.
+ * `history`: superseded pages, provenance and records. Listed in a muted History
+ * item on the card, a collapsed History group in the menu, and in search after
+ * the main results. `agent`: pages written for agents. Left out of the menu,
+ * views and search, and listed in the Agent context index instead.
+ * Routes (#/card/index) still open flagged items, and tab indices never change.
+ * A tab named "For review" is never treated as flagged. Agent tools and the
+ * service ignore this field.
+ */
+export type WorkspaceSection = 'agent' | 'history'
 
 export interface WorkspaceEntity {
   id: string
@@ -31,6 +45,8 @@ export interface WorkspaceEntity {
   sample?: boolean
   /** The card's hero: its newest whole-object image, relative to this entity's folder. */
   hero?: string
+  /** Omitted = main navigation. The card's tabs inherit it unless they set their own. */
+  section?: WorkspaceSection
 }
 
 /**
@@ -58,12 +74,55 @@ export interface WorkspaceNavigation {
   }[]
 }
 
+/**
+ * The page a fresh window opens on and the Home button returns to, usually the
+ * current model. It wins at launch over the last route an agent showed; reloads
+ * and explicit links keep their own route. Omitted: launch and the top bar
+ * behave as before, and the card grid is the start page.
+ */
+export interface WorkspaceHome {
+  /** Card ID. */
+  entity: string
+  /** Tab name, matched exactly. Omitted opens the card's default tab. */
+  step?: string
+  /** Landing title shown on that tab, for example what the model is. */
+  title?: string
+  /** First part of the status line. Default "Current working model". */
+  label?: string
+  /** A CurrentModelRecord JSON file, relative to workspace/, that a person updates on purpose. */
+  record?: string
+}
+
+/**
+ * Names the current model. A person updates it on purpose when the model
+ * changes; the landing reads it instead of guessing from dates. The landing
+ * shows `status` and `captured`; the rest is provenance for people and agents.
+ */
+export interface CurrentModelRecord {
+  /** For example "in review". A completion word (final, approved, done) is shown
+   *  only while every asset the scene places is approved; otherwise "in review". */
+  status?: string
+  /** YYYY-MM-DD the record was taken. */
+  captured?: string
+  factory?: string
+  entity?: string
+  step?: string
+  manifest?: string
+  manifestSha256?: string
+  commit?: string
+  /** The working copy had uncommitted changes when the record was taken. */
+  dirty?: boolean
+  [key: string]: unknown
+}
+
 export interface WorkspaceState {
   entities: WorkspaceEntity[]
   /** Extra menu views next to the default grouping by category. */
   views?: WorkspaceView[]
   /** Optional quick links above the ordinary card list. */
   navigation?: WorkspaceNavigation
+  /** Optional start page with a Home button; see WorkspaceHome. */
+  home?: WorkspaceHome
 }
 
 /* ─── 3D comparison steps ─────────────────────────────────────────────────

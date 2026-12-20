@@ -1,8 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { WorkspaceEntity } from './types'
 import { useWorkspace, archiveCutoff } from './lib/workspace'
-import { parseHash, entityHash, resolveStep, type Route } from './lib/route'
+import { parseHash, entityHash, type Route } from './lib/route'
 import { viewStep, signature, loadSeen, saveSeen } from './lib/views'
+import { agentGroups, agentItemCount, entityStep, isRowStep } from './lib/sections'
+import { homeTarget } from './lib/home'
 import type { ViewRow } from './components/Sidebar'
 import MakLogo from './components/MakLogo'
 import Sidebar from './components/Sidebar'
@@ -10,7 +12,9 @@ import Topbar from './components/Topbar'
 import Readout from './components/Readout'
 import HomeGrid from './components/HomeGrid'
 import ReportBoundary from './components/ReportBoundary'
-import { contentUrl, isDesktop } from './desktop/client'
+import AgentContextIndex from './components/AgentContextIndex'
+import HomeLabel from './components/HomeLabel'
+import { contentUrl, freshWorkspaceWindow, isDesktop } from './desktop/client'
 
 const Compare3D = lazy(() => import('./components/Compare3D'))
 const Scene3D = lazy(() => import('./components/Scene3D'))
@@ -40,6 +44,8 @@ export default function App() {
   const hasNavigation = useRef(false)
   const [, setSeenTick] = useState(0)
   const searchRef = useRef<HTMLInputElement>(null)
+  // The Agent context index: closed, open on everything (null) or on one card.
+  const [agentIndex, setAgentIndex] = useState<{ card: string | null } | null>(null)
 
   useEffect(() => {
     const key = projectMenu.current ? `mak.sidebarCollapsed:${projectMenu.current}` : 'mak.sidebarCollapsed'
@@ -76,9 +82,8 @@ export default function App() {
     setSeenTick(t => t + 1)
   }, [])
 
-  const stepIndex = entity
-    ? resolveStep(entity.steps.length, route.step, entity.defaultStep)
-    : -1
+  // A direct route opens any tab, flagged or not; the default stays on the card's own row.
+  const stepIndex = entity ? entityStep(entity, route.step) : -1
   const step = entity?.steps[stepIndex]
   const reportUrl = entity && step ? contentUrl(`/workspace/${entity.folder}/${step.path}`) : null
 
@@ -148,6 +153,23 @@ export default function App() {
     setRoute({ id, step: index })
   }, [])
 
+  // Home: the registry's start page. A fresh window opens there, ahead of the route an
+  // agent showed last; reloads and explicit links keep their own route.
+  const home = homeTarget(workspace)
+  const homeHash = home?.hash ?? null
+  const launching = useRef(isDesktop ? freshWorkspaceWindow : !window.location.hash)
+  useEffect(() => {
+    if (!workspace || offline || !launching.current) return
+    launching.current = false
+    if (!homeHash || window.location.hash === homeHash) return
+    history.replaceState(null, '', window.location.pathname + window.location.search + homeHash)
+    // Lets the route state, and the desktop's saved route, follow.
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  }, [workspace, offline, homeHash])
+  const goLanding = useCallback(() => {
+    if (homeHash) window.location.hash = homeHash
+  }, [homeHash])
+
   if (!workspace) {
     return (
       <div className="boot">
@@ -168,12 +190,21 @@ export default function App() {
     !searching ||
     [e.title, e.description, e.category, e.id].some(s => s && s.toLowerCase().includes(q))
 
+  // History and agent cards leave the main lists. History has its own group,
+  // and search lists it after the main results; agent cards only the index lists.
+  const mainEntities = entities.filter(e => !e.section)
   // Search digs through everything, archive included; otherwise the
   // archive stays hidden behind the toggle.
-  const visible = entities.filter(
+  const visible = mainEntities.filter(
     e => matchesQuery(e) && (searching || showArchived || !isArchived(e)),
   )
-  const archivedCount = entities.filter(isArchived).length
+  const archivedCount = mainEntities.filter(isArchived).length
+  // History is old by nature, so the 7-day rule does not fold it; only a hand archive does.
+  const historyCards = entities
+    .filter(e => e.section === 'history' && matchesQuery(e) && (searching || showArchived || e.status !== 'archived'))
+    .sort(byFreshness)
+  const agentIndexGroups = agentGroups(entities)
+  const onLanding = !!home && !!entity && entity.id === home.entity.id && stepIndex === home.index
 
   const pinned = visible.filter(e => e.pinned).sort(byFreshness)
   const rest = visible.filter(e => !e.pinned).sort(byFreshness)
@@ -204,7 +235,8 @@ export default function App() {
   for (const v of views) viewCounts[v.id] = reachable.filter(e => viewStep(e, v) >= 0).length
   let viewRows: Map<string, ViewRow[]> | null = null
   if (view) {
-    const pool = [...reachable].sort(byFreshness)
+    // Flagged cards join a view only through a tab it accepts, which can only be For review.
+    const pool = reachable.filter(e => !e.section || viewStep(e, view) >= 0).sort(byFreshness)
     const cats = new Set(pool.filter(e => views.some(v => viewStep(e, v) >= 0)).map(e => e.category || 'other'))
     viewRows = new Map()
     for (const e of pool) {
@@ -246,6 +278,9 @@ export default function App() {
         viewRows={viewRows}
         reachable={reachable}
         onOpenRow={markSeen}
+        history={historyCards}
+        agentCount={agentItemCount(agentIndexGroups)}
+        onAgentIndex={() => setAgentIndex({ card: null })}
       />
 
       <button
@@ -266,12 +301,17 @@ export default function App() {
           // A 3D step's "report" is a JSON manifest — opening it raw in a
           // tab helps nobody, so the external link is hidden for those.
           reportUrl={step?.viewer ? null : reportUrl}
+          onAgentIndex={card => setAgentIndex({ card })}
+          home={home ? { active: onLanding, onGo: goLanding } : null}
         />
+        {onLanding && home && step && workspace.home && (
+          <HomeLabel key={home.hash} home={workspace.home} entity={home.entity} stepPath={step.path} />
+        )}
         <Readout />
 
         <div
           className="content"
-          {...(entity && entity.steps.length > 0 && { id: 'step-panel', role: 'tabpanel', 'aria-labelledby': `step-tab-${stepIndex}` })}
+          {...(entity && step && { id: 'step-panel', role: 'tabpanel', ...(isRowStep(entity, step) ? { 'aria-labelledby': `step-tab-${stepIndex}` } : { 'aria-label': step.name }) })}
         >
           <ReportBoundary key={reportUrl || 'home'} onHome={goHome}>
           {entity && reportUrl && step?.viewer === 'compare3d' ? (
@@ -286,9 +326,10 @@ export default function App() {
             <Suspense fallback={<div className="boot"><MakLogo size={56} animated={false} /></div>}><ReportViewer key={reportUrl} url={reportUrl} title={step?.name ?? entity.title} relativePath={`workspace/${entity.folder}/${step?.path}`} /></Suspense>
           ) : (
             <HomeGrid
-              entities={entities}
+              entities={mainEntities}
               pinned={pinned}
               grouped={grouped}
+              history={searching ? historyCards : []}
               offline={offline}
               searching={searching}
               query={query}
@@ -300,6 +341,15 @@ export default function App() {
           </ReportBoundary>
         </div>
       </main>
+
+      {agentIndex && (
+        <AgentContextIndex
+          groups={agentIndexGroups}
+          cardId={agentIndex.card}
+          onCard={card => setAgentIndex({ card })}
+          onClose={() => setAgentIndex(null)}
+        />
+      )}
     </div>
   )
 }

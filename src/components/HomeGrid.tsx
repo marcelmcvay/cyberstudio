@@ -15,6 +15,8 @@ interface HomeGridProps {
   viewRows?: Map<string, ViewRow[]> | null
   viewLabel?: string
   onOpenRow?: (entity: WorkspaceEntity) => void
+  /** History cards matching a search, listed after the main results. */
+  history?: WorkspaceEntity[]
 }
 
 function ViewGallery({ rows, label, onOpen }: { rows: Map<string, ViewRow[]>; label: string; onOpen?: (e: WorkspaceEntity) => void }) {
@@ -80,12 +82,13 @@ export default function HomeGrid({
   viewRows = null,
   viewLabel = '',
   onOpenRow,
+  history = [],
 }: HomeGridProps) {
   const inReview = useReviewTotal()
   if (viewRows) return <ViewGallery rows={viewRows} label={viewLabel} onOpen={onOpenRow} />
   const activeCount = entities.filter(e => e.status === 'active').length
   const categoryCount = new Set(entities.map(e => e.category || 'other')).size
-  const shown = pinned.length + [...grouped.values()].reduce((n, list) => n + list.length, 0)
+  const shown = pinned.length + [...grouped.values()].reduce((n, list) => n + list.length, 0) + history.length
 
   return (
     <div className="home">
@@ -138,6 +141,20 @@ export default function HomeGrid({
           </div>
         </section>
       ))}
+
+      {history.length > 0 && (
+        <section className="home-section home-history" aria-label="History">
+          <div className="section-head">
+            <span className="section-title">history</span>
+            <span className="section-count">{history.length}</span>
+          </div>
+          <div className="card-grid">
+            {history.map(e => (
+              <MakCard key={e.id} entity={e} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {shown === 0 && !searching && (
         <div className="home-empty">

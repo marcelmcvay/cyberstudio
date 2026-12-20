@@ -1,0 +1,168 @@
+/* History and Agent context: reachable, but quieter than the main navigation.
+   Shared tokens only, so both follow the workspace theme. */
+
+/* The tab row: the card's tabs, then the muted section items. */
+.step-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+.step-row > .step-tabs { flex: 0 1 auto; }
+
+.topbar .step-more {
+  padding: 5px 9px;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: 2px;
+  background: none;
+  color: var(--text-muted);
+  font: 500 10px/1.2 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.topbar .step-more:hover,
+.topbar .step-more[aria-expanded="true"] { opacity: 1; color: var(--text-dim); }
+.topbar .step-more.current { opacity: 1; color: var(--text); border-style: solid; }
+.topbar .step-more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* The short list of history tabs, on its own line under the row. */
+.step-more-list {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--hairline);
+}
+.step-more-list .step-more-item {
+  max-width: 40ch;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font: 400 0.74rem/1.35 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.step-more-list .step-more-item:hover { color: var(--text); background: var(--surface-2); }
+.step-more-list .step-more-item.active { color: var(--text-bright); box-shadow: inset 0 0 0 1px var(--hairline-strong); }
+.step-more-list .step-more-item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Marker on a history or agent page, with the way back. */
+.section-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+.section-marker-label {
+  padding: 2px 7px;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: 2px;
+  color: var(--text-muted);
+  font: 500 9.5px/1.3 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.section-marker .section-back {
+  padding: 2px 5px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.76rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.section-marker .section-back:hover { color: var(--text); background: var(--surface-1); }
+.section-marker .section-back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Menu: the collapsed History group and the footer link. */
+.sidebar-history-head { margin-top: 14px; border-top: 1px dashed var(--hairline); }
+.sidebar-item.section-muted { opacity: 0.72; }
+.sidebar-item.section-muted:hover,
+.sidebar-item.section-muted.active { opacity: 1; }
+
+.sidebar-foot .agent-context-link {
+  margin-left: auto;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sidebar-foot .agent-context-link:hover { color: var(--text); }
+.sidebar-foot .agent-context-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Home: history cards in search results. */
+.home-history { opacity: 0.8; }
+.chip.chip-history { border-style: dashed; }
+
+/* The Agent context index. */
+.section-index {
+  /* The global reset drops the dialog's own centring. */
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  overflow: auto;
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(80vh, 720px);
+  padding: 0;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-solid);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+}
+.section-index::backdrop { background: rgba(0, 0, 0, 0.45); }
+.section-index-body { padding: 16px 20px 20px; }
+.section-index-head { display: flex; align-items: center; gap: 12px; }
+.section-index-head h2 { flex: 1; margin: 0; font-size: 1rem; color: var(--text-bright); }
+.section-index .section-index-close {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.section-index .section-index-close:hover { color: var(--text); }
+.section-index-note { margin: 8px 0 14px; font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; }
+.section-index-group { padding: 10px 0; border-top: 1px solid var(--hairline); }
+.section-index-group h3 { margin: 0 0 6px; font-size: 0.84rem; font-weight: 600; color: var(--text); }
+.section-index-group h3 small { font-weight: 400; color: var(--text-muted); }
+.section-index-group ul { margin: 0; padding-left: 18px; }
+.section-index-group li { margin: 3px 0; font-size: 0.82rem; }
+.section-index a { color: var(--text-dim); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 2px; }
+.section-index a:hover { color: var(--text-bright); text-decoration-color: currentColor; }
+.section-index .section-index-all {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.section-index .section-index-all:hover { color: var(--text); }

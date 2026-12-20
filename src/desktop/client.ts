@@ -103,12 +103,15 @@ export function selectChat(id: string) {
 }
 export const windowAction = (window: 'workspace' | 'chats', action = 'show', value?: boolean) => api('/window', { window, action, value }).catch(reportError)
 
+/** The Workspace window started without a route of its own: a fresh launch, not a reload. A registry home then wins over the restored route. */
+export let freshWorkspaceWindow = false
 export async function startDesktop() {
   if (started) return
   started = true
   try {
     const initial = await api<DesktopState>('/bootstrap')
     const selected = localStorage.getItem('mrmak.selectedChat')
+    if (surface === 'workspace' && !location.hash) freshWorkspaceWindow = true
     if (surface === 'workspace' && !location.hash && initial.settings.workspaceRoute?.startsWith('#/')) history.replaceState(null, '', location.pathname + location.search + initial.settings.workspaceRoute)
     update({ ...initial, ready: true, error: null, selectedId: initial.sessions.some(item => item.id === selected) ? selected : initial.selectedId })
     connect()

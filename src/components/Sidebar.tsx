@@ -1,13 +1,15 @@
-import type { RefObject } from 'react'
+import { useState, type RefObject } from 'react'
 import type { WorkspaceEntity, WorkspaceView, WorkspaceNavigation } from '../types'
-import { entityHash, resolveStep } from '../lib/route'
+import { entityHash } from '../lib/route'
 import { categoryIcon } from '../lib/categories'
 import { contentUrl } from '../desktop/client'
 import MakLogo from './MakLogo'
 import MakText from './MakText'
 import { reviewLabel, useReviewCount } from '../lib/reviewCounts'
 import { matchesViewStep, viewStep } from '../lib/views'
+import { entityStep, isMainStep } from '../lib/sections'
 import './views.css'
+import './sections.css'
 
 /** One card in a review view. step -1 means it does not have the view's tab yet. */
 export interface ViewRow {
@@ -41,16 +43,21 @@ interface SidebarProps {
   /** Cards a view or project link may open: search matches, minus hand-archived cards. */
   reachable: WorkspaceEntity[]
   onOpenRow: (entity: WorkspaceEntity) => void
+  /** Cards flagged history, in their own collapsed group at the end of the list. */
+  history: WorkspaceEntity[]
+  /** Items in the Agent context index; the footer link shows when there are any. */
+  agentCount: number
+  onAgentIndex: () => void
 }
 
 const heroUrl = (e: WorkspaceEntity) => contentUrl(`/workspace/${e.folder}/${e.hero}`)
 
-function Item({ entity, active }: { entity: WorkspaceEntity; active: boolean }) {
+function Item({ entity, active, muted = false }: { entity: WorkspaceEntity; active: boolean; muted?: boolean }) {
   const inReview = useReviewCount(entity.id)
   return (
     <a
       href={entityHash(entity.id)}
-      className={`sidebar-item${active ? ' active' : ''}${entity.pinned ? ' pinned' : ''}`}
+      className={`sidebar-item${active ? ' active' : ''}${entity.pinned && !muted ? ' pinned' : ''}${muted ? ' section-muted' : ''}`}
       aria-current={active ? 'page' : undefined}
     >
       <span className="item-icon" aria-hidden="true">
@@ -111,7 +118,14 @@ export default function Sidebar({
   viewRows,
   reachable,
   onOpenRow,
+  history,
+  agentCount,
+  onAgentIndex,
 }: SidebarProps) {
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const searching = query.trim().length > 0
+  // Search results always show; otherwise the group opens on request.
+  const historyShown = historyOpen || searching
   // The home gallery tracks unfinished work too. The tray only offers cards
   // that can actually open the selected view.
   const menuRows = viewRows && new Map([...viewRows].flatMap(([category, rows]) => {
@@ -128,14 +142,16 @@ export default function Sidebar({
       const destination = entities.find(e => e.id === link.entity)
       if (!destination || destination.status === 'archived' || !available.has(destination.id)) return []
       const index = link.step === undefined
-        ? view ? viewStep(destination, view) : resolveStep(destination.steps.length, -1, destination.defaultStep)
+        ? view ? viewStep(destination, view) : entityStep(destination)
         : destination.steps.findIndex(s => s.name === link.step)
-      if (index < 0 || (view && !matchesViewStep(destination.steps[index], view))) return []
+      // Links to history or agent pages stay in the registry; the menu skips them.
+      if (index < 0 || !isMainStep(destination, destination.steps[index])) return []
+      if (view && !matchesViewStep(destination.steps[index], view)) return []
       return [{ ...link, index }]
     })
     return links.length ? [{ ...group, links }] : []
   }) ?? []
-  const empty = menuRows ? available.size === 0 : pinned.length === 0 && grouped.size === 0 && navigationGroups.length === 0
+  const empty = menuRows ? available.size === 0 : pinned.length === 0 && grouped.size === 0 && navigationGroups.length === 0 && history.length === 0
 
   return (
     <aside className="sidebar">
@@ -259,6 +275,35 @@ export default function Sidebar({
               : `▶ Show archive (${archivedCount})`}
           </button>
         )}
+
+        {!viewRows && history.length > 0 && (
+          <div className="sidebar-history">
+            {searching ? (
+              // Search results follow the main ones under a History heading.
+              <div className="sidebar-section sidebar-history-head">
+                <span className="sidebar-label">History</span>
+                <span className="sidebar-count">{history.length}</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="sidebar-archive-toggle sidebar-history-toggle"
+                aria-expanded={historyOpen}
+                aria-controls="sidebar-history-list"
+                onClick={() => setHistoryOpen(open => !open)}
+              >
+                {historyOpen ? '▼' : '▶'} History ({history.length})
+              </button>
+            )}
+            {historyShown && (
+              <div id="sidebar-history-list" role="group" aria-label="History">
+                {history.map(e => (
+                  <Item key={e.id} entity={e} active={e.id === activeId} muted />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         </nav>
       </div>
 
@@ -272,6 +317,11 @@ export default function Sidebar({
               ? `synced ${lastSync.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
               : 'syncing…'}
         </span>
+        {agentCount > 0 && (
+          <button type="button" className="agent-context-link" aria-haspopup="dialog" onClick={onAgentIndex}>
+            Agent context ({agentCount})
+          </button>
+        )}
       </footer>
     </aside>
   )

@@ -2,10 +2,12 @@ import { useSyncExternalStore } from 'react'
 import { api, isDesktop } from '../desktop/client'
 
 // Shared count of assets waiting for review per workspace card, read from asset sidecars
-// (GET /api/assets). One fetch serves every card and menu row.
-type Listing = { assets: { status: string; cards: string[] }[] }
+// (GET /api/assets). One fetch serves every card and menu row, and the landing's approved count.
+type Listing = { assets: { id: string; status: string; cards: string[] }[] }
 let counts: Record<string, number> = {}
 let total = 0
+/** Status by asset ID; null until the first listing arrives. */
+let statuses: Record<string, string> | null = null
 let started = false
 const listeners = new Set<() => void>()
 
@@ -15,8 +17,9 @@ async function load() {
     const next: Record<string, number> = {}
     for (const asset of assets) if (asset.status === 'review') for (const card of asset.cards || []) next[card] = (next[card] || 0) + 1
     const sum = assets.filter(asset => asset.status === 'review').length
-    if (sum === total && JSON.stringify(next) === JSON.stringify(counts)) return
-    counts = next; total = sum
+    const byId = Object.fromEntries(assets.map(asset => [asset.id, asset.status]))
+    if (sum === total && JSON.stringify(next) === JSON.stringify(counts) && JSON.stringify(byId) === JSON.stringify(statuses)) return
+    counts = next; total = sum; statuses = byId
     listeners.forEach(listener => listener())
   } catch { /* the service may be starting; keep the last counts */ }
 }
@@ -38,5 +41,8 @@ export const useReviewCount = (card: string) => useSyncExternalStore(subscribe, 
 
 /** Assets in review across the project, each counted once. */
 export const useReviewTotal = () => useSyncExternalStore(subscribe, () => total)
+
+/** Each asset's review status by ID; null until known (and always outside the desktop app). */
+export const useAssetStatuses = () => useSyncExternalStore(subscribe, () => statuses)
 
 export const reviewLabel = (count: number) => `${count} in review`

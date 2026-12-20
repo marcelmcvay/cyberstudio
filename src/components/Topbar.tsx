@@ -1,7 +1,10 @@
-import type { KeyboardEvent } from 'react'
-import type { WorkspaceEntity } from '../types'
+import { useRef, useState, type KeyboardEvent } from 'react'
+import type { WorkspaceEntity, WorkspaceSection } from '../types'
 import { isDesktop } from '../desktop/client'
+import { entityStep, foldedTabs, isRowStep, shownSection } from '../lib/sections'
 import BrowserSettings from './BrowserSettings'
+import './sections.css'
+import './home.css'
 
 interface TopbarProps {
   entity: WorkspaceEntity | null
@@ -9,7 +12,13 @@ interface TopbarProps {
   onStep: (id: string, index: number) => void
   onHome: () => void
   reportUrl: string | null
+  /** Opens the Agent context index on one card's items. */
+  onAgentIndex: (id: string) => void
+  /** The registry's home page; null when the registry names none. */
+  home?: { active: boolean; onGo: () => void } | null
 }
+
+const SECTION_LABEL: Record<WorkspaceSection, string> = { history: 'History', agent: 'Agent context' }
 
 /** Arrow keys move focus along the tabs; Enter or Space opens the focused one. */
 function tabKeys(event: KeyboardEvent<HTMLDivElement>) {
@@ -22,12 +31,45 @@ function tabKeys(event: KeyboardEvent<HTMLDivElement>) {
   tabs[(next + tabs.length) % tabs.length].focus()
 }
 
-export default function Topbar({ entity, stepIndex, onStep, onHome, reportUrl }: TopbarProps) {
+export default function Topbar({ entity, stepIndex, onStep, onHome, reportUrl, onAgentIndex, home = null }: TopbarProps) {
+  // With a home page, the card grid is one destination among others: All cards.
+  const gridLabel = home ? 'All cards' : 'Workspace'
+  // The History list belongs to one card; opening another card closes it.
+  const [historyFor, setHistoryFor] = useState<string | null>(null)
+  const historyButton = useRef<HTMLButtonElement>(null)
+
+  // Tabs keep their original index everywhere: ids, onStep and routes. History and
+  // agent tabs leave the row for two muted items at its end.
+  const row = entity ? entity.steps.flatMap((step, index) => isRowStep(entity, step) ? [{ index, step }] : []) : []
+  const history = entity ? foldedTabs(entity, 'history') : []
+  const agent = entity ? foldedTabs(entity, 'agent') : []
+  const historyOpen = !!entity && history.length > 0 && historyFor === entity.id
+  // Keyboard entry into the row: the open tab, or the first one while a folded tab is open.
+  const focusable = row.some(tab => tab.index === stepIndex) ? stepIndex : row[0]?.index
+
+  // A flagged page says where it is and offers a way back: a folded tab returns to
+  // its card's main tabs, a flagged card to the Workspace.
+  const section = entity ? shownSection(entity, entity.steps[stepIndex]) : undefined
+  const backStep = entity && section && section !== entity.section ? entityStep(entity) : -1
+  const backToCard = entity && backStep >= 0 && backStep !== stepIndex && isRowStep(entity, entity.steps[backStep])
+
   return (
     <div className="topbar" tabIndex={-1}>
       <nav className="breadcrumb" aria-label="Breadcrumb">
+        {home && (
+          <button
+            type="button"
+            className={`crumb-home${home.active ? ' active' : ''}`}
+            aria-current={home.active ? 'page' : undefined}
+            title="Home: the current model"
+            onClick={home.onGo}
+          >
+            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 7.5 8 2l6 5.5V14H9.8v-4H6.2v4H2z" fill="currentColor" /></svg>
+            Home
+          </button>
+        )}
         <button className="crumb-link" onClick={onHome}>
-          Workspace
+          {gridLabel}
         </button>
         {entity && (
           <>
@@ -35,28 +77,91 @@ export default function Topbar({ entity, stepIndex, onStep, onHome, reportUrl }:
             <span className="crumb-current">{entity.title}</span>
           </>
         )}
+        {entity && section && (
+          <span className="section-marker" data-section={section}>
+            <span className="section-marker-label">{SECTION_LABEL[section]}</span>
+            {backToCard
+              ? <button type="button" className="section-back" onClick={() => onStep(entity.id, backStep)}>← Back to {entity.steps[backStep].name}</button>
+              : <button type="button" className="section-back" onClick={onHome}>← Back to {gridLabel}</button>}
+          </span>
+        )}
         {!isDesktop && <BrowserSettings />}
       </nav>
 
       {entity && (
         <div className="topbar-right">
           {entity.steps.length > 0 && (
-            <div className="step-tabs" role="tablist" aria-label="Card tabs" onKeyDown={tabKeys}>
-              {entity.steps.map((s, i) => (
+            <div className="step-row">
+              {row.length > 0 && (
+                <div className="step-tabs" role="tablist" aria-label="Card tabs" onKeyDown={tabKeys}>
+                  {row.map(({ index: i, step: s }) => (
+                    <button
+                      key={i}
+                      role="tab"
+                      id={`step-tab-${i}`}
+                      aria-controls="step-panel"
+                      tabIndex={i === focusable ? 0 : -1}
+                      aria-selected={i === stepIndex}
+                      className={`step-tab${i === stepIndex ? ' active' : ''}`}
+                      onClick={() => onStep(entity.id, i)}
+                      title={s.name}
+                    >
+                      {s.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {history.length > 0 && (
                 <button
-                  key={i}
-                  role="tab"
-                  id={`step-tab-${i}`}
-                  aria-controls="step-panel"
-                  tabIndex={i === stepIndex ? 0 : -1}
-                  aria-selected={i === stepIndex}
-                  className={`step-tab${i === stepIndex ? ' active' : ''}`}
-                  onClick={() => onStep(entity.id, i)}
-                  title={s.name}
+                  ref={historyButton}
+                  type="button"
+                  className={`step-more${history.some(tab => tab.index === stepIndex) ? ' current' : ''}`}
+                  data-section="history"
+                  aria-expanded={historyOpen}
+                  aria-controls="history-tabs"
+                  title="Earlier versions, records and provenance"
+                  onClick={() => setHistoryFor(historyOpen ? null : entity.id)}
                 >
-                  {s.name}
+                  History ({history.length})
                 </button>
-              ))}
+              )}
+              {agent.length > 0 && (
+                <button
+                  type="button"
+                  className={`step-more${agent.some(tab => tab.index === stepIndex) ? ' current' : ''}`}
+                  data-section="agent"
+                  aria-haspopup="dialog"
+                  title="Pages written for agents"
+                  onClick={() => onAgentIndex(entity.id)}
+                >
+                  Agent ({agent.length})
+                </button>
+              )}
+              {historyOpen && (
+                <div
+                  id="history-tabs"
+                  className="step-more-list"
+                  role="group"
+                  aria-label="History tabs"
+                  onKeyDown={event => {
+                    if (event.key !== 'Escape') return
+                    setHistoryFor(null)
+                    historyButton.current?.focus()
+                  }}
+                >
+                  {history.map(({ index, step }) => (
+                    <button
+                      key={index}
+                      type="button"
+                      className={`step-more-item${index === stepIndex ? ' active' : ''}`}
+                      aria-current={index === stepIndex ? 'page' : undefined}
+                      onClick={() => { setHistoryFor(null); onStep(entity.id, index) }}
+                    >
+                      {step.name}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           {reportUrl && (

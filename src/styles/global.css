@@ -464,10 +464,11 @@ button:focus-visible {
   max-width: 100%;
 }
 .step-tabs::-webkit-scrollbar { display: none; }
-.app-layout:not([data-entity="my-dream-game"]) .topbar:has(.step-tabs){align-items:flex-start;gap:10px 20px}
-.app-layout:not([data-entity="my-dream-game"]) .topbar:has(.step-tabs) .breadcrumb{width:100%;min-height:24px}
-.app-layout:not([data-entity="my-dream-game"]) .topbar:has(.step-tabs) .topbar-right{width:100%;margin:0;align-items:flex-start}
-.app-layout:not([data-entity="my-dream-game"]) .step-tabs{flex:1;background:transparent;border:0;gap:5px;padding:0}
+.app-layout:not([data-entity="my-dream-game"]) .topbar:has(.step-row){align-items:flex-start;gap:10px 20px}
+.app-layout:not([data-entity="my-dream-game"]) .topbar:has(.step-row) .breadcrumb{width:100%;min-height:24px}
+.app-layout:not([data-entity="my-dream-game"]) .topbar:has(.step-row) .topbar-right{width:100%;margin:0;align-items:flex-start}
+.app-layout:not([data-entity="my-dream-game"]) .step-row{flex:1}
+.app-layout:not([data-entity="my-dream-game"]) .step-tabs{background:transparent;border:0;gap:5px;padding:0}
 .app-layout:not([data-entity="my-dream-game"]) .step-tab{border:1px solid var(--hairline);padding:6px 10px;color:var(--text-muted);border-radius:2px;font:500 10.5px/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
 .app-layout:not([data-entity="my-dream-game"]) .step-tab:hover{color:var(--text);border-color:var(--hairline-strong)}
 .app-layout:not([data-entity="my-dream-game"]) .step-tab.active{border-color:var(--servo);color:var(--bg);background:var(--servo)}
@@ -1183,7 +1184,10 @@ html[data-workspace-theme=light] .content { background-image: none; }
   right: 12px;
   bottom: 12px;
   max-width: calc(100% - 24px);
-  overflow-x: auto;
+  /* Never taller than the stage: the rows scroll and the toggle stays at the bottom. */
+  max-height: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
   padding: 8px 10px;
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
@@ -1194,6 +1198,7 @@ html[data-workspace-theme=light] .content { background-image: none; }
   font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
+.s3d-readout-scroll { min-height: 0; overflow: auto; }
 .s3d-readout table { border-collapse: collapse; }
 .s3d-readout th {
   text-align: left;
@@ -1215,9 +1220,10 @@ html[data-workspace-theme=light] .content { background-image: none; }
 .s3d-warn { color: var(--amber); }
 .s3d-err { color: var(--red); max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
 .s3d-dim { color: var(--text-muted); }
-.s3d-rows-toggle {
-  display: block;
-  margin: -2px 0 6px auto;
+.s3d-readout .s3d-rows-toggle {
+  flex-shrink: 0;
+  align-self: flex-end;
+  margin: 6px 0 -2px;
   padding: 2px 8px;
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-pill);
@@ -1229,7 +1235,7 @@ html[data-workspace-theme=light] .content { background-image: none; }
   text-transform: uppercase;
   cursor: pointer;
 }
-.s3d-rows-toggle:hover { color: var(--text); background: var(--surface-2); }
+.s3d-readout .s3d-rows-toggle:hover { color: var(--text); background: var(--surface-2); }
 .s3d-readout.rows-hidden tfoot td { border-top: 0; padding-top: 0; }
 
 @media (max-width: 720px) {

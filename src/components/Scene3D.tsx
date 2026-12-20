@@ -47,7 +47,9 @@ export default function Scene3D({ manifestUrl }: { manifestUrl: string }) {
   const [drawCalls, setDrawCalls] = useState(0)
   const [totalMs, setTotalMs] = useState<number | null>(null)
   // The per-model rows can be folded to the total line; the choice is remembered.
-  const [rowsHidden, setRowsHidden] = useState(() => { try { return localStorage.getItem('mak.s3dRows') === 'hidden' } catch { return false } })
+  // Folded to the total line by default: a large scene's rows would cover the view.
+  // Showing them holds for the session.
+  const [rowsHidden, setRowsHidden] = useState(() => { try { return localStorage.getItem('mak.s3dRows') !== 'shown' } catch { return true } })
   const toggleRows = () => setRowsHidden(v => { try { localStorage.setItem('mak.s3dRows', v ? 'shown' : 'hidden') } catch { /* stays for this view */ } return !v })
 
   useEffect(() => {
@@ -240,15 +242,7 @@ export default function Scene3D({ manifestUrl }: { manifestUrl: string }) {
               )}
 
               <div className={`s3d-readout${rowsHidden ? ' rows-hidden' : ''}`} aria-label="Load measurements">
-                <button
-                  type="button"
-                  className="s3d-rows-toggle"
-                  onClick={toggleRows}
-                  aria-expanded={!rowsHidden}
-                  title={rowsHidden ? 'Show the per-model rows' : 'Fold to the total line'}
-                >
-                  {rowsHidden ? 'Show models' : 'Total only'}
-                </button>
+                <div className="s3d-readout-scroll">
                 <table>
                   <thead hidden={rowsHidden}>
                     <tr>
@@ -303,6 +297,17 @@ export default function Scene3D({ manifestUrl }: { manifestUrl: string }) {
                     </tr>
                   </tfoot>
                 </table>
+                </div>
+                {/* Below the rows, so it stays in reach however many models there are. */}
+                <button
+                  type="button"
+                  className="s3d-rows-toggle"
+                  onClick={toggleRows}
+                  aria-expanded={!rowsHidden}
+                  title={rowsHidden ? 'Show the per-model rows' : 'Fold to the total line'}
+                >
+                  {rowsHidden ? 'Show models' : 'Total only'}
+                </button>
               </div>
             </div>
           </div>

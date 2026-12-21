@@ -2,6 +2,10 @@
 
 Newest first. Date, decision, who decided, why.
 
+## 2026-12-21
+
+- **One copy of the app per project.** Marcel wants two studios open at once. `scripts/studio <project>` opens a project beside any other. Each project opened with `--repo` gets its own identifier, so its own lock, window positions and logs. Opening a project that is already open is refused. A launch without `--repo` behaves as before.
+
 ## 2026-12-20
 
 - **Each project builds its own team.** Marcel: the roles should not be inherited, the idea should. The studio carries the build-team process. New projects no longer get the studio's roles linked in.

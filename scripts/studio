@@ -26,8 +26,9 @@ if [ "$PROJECT" != "$KIT" ]; then
   done
 fi
 
-if pgrep -f 'target/debug/(CyberStudio|mrmak-workspace)' >/dev/null; then
-  echo "CyberStudio is already running. Quit it from the menu bar, then run this again." >&2; exit 1
+# One copy per project. A second project opens beside the first.
+if pgrep -f "target/debug/(CyberStudio|mrmak-workspace) --repo $PROJECT\$" >/dev/null; then
+  echo "CyberStudio is already open on $PROJECT. Its windows are in the Dock." >&2; exit 1
 fi
 
 if [ ! -x "$BIN" ]; then
@@ -35,7 +36,7 @@ if [ ! -x "$BIN" ]; then
   (cd "$KIT" && npm run desktop:prepare && cd src-tauri && cargo build)
 fi
 
-# A rebuild while the app runs overwrites the bundled Node in place, and macOS
+# A rebuild while a copy runs overwrites the bundled Node in place, and macOS
 # then kills that file on launch. A fresh copy (new inode) runs normally.
 NODE="$KIT/src-tauri/target/debug/runtime/node"
 if ! "$NODE" -e 0 2>/dev/null; then rm -f "$NODE" && cp "$KIT/.cache/desktop-runtime/node" "$NODE"; fi

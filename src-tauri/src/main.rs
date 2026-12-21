@@ -296,6 +296,26 @@ fn normalize_node_path(path: PathBuf) -> PathBuf {
     path
 }
 
+/// One copy of the app runs per project. The single-copy lock, window positions and logs
+/// are keyed by the identifier, so a project opened with --repo gets an identifier of its
+/// own. A launch without --repo keeps the shared one and the saved repository.
+fn project_identity(args: &[String]) -> Option<(String, String)> {
+    let repo = args.iter().position(|v| v == "--repo").and_then(|i| args.get(i + 1))?;
+    let path = fs::canonicalize(repo).unwrap_or_else(|_| PathBuf::from(repo));
+    let name = path.file_name()?.to_string_lossy().into_owned();
+    // FNV-1a: the same folder must give the same identifier in every build.
+    let hash = path.to_string_lossy().bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3));
+    let slug: String = name.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).take(24).collect();
+    Some((format!("p-{}-{:08x}", slug.trim_matches('-'), hash as u32), name))
+}
+
+struct ProjectName(Option<String>);
+
+fn window_title(app: &tauri::AppHandle) -> String {
+    let product = app.config().product_name.clone().unwrap_or_else(|| "CyberStudio".into());
+    match app.state::<ProjectName>().0.as_deref() { Some(name) => format!("{product} — {name}"), None => product }
+}
+
 fn make_windows(app: &tauri::AppHandle, workspace: &str, chats: &str) -> Result<(), Box<dyn std::error::Error>> {
     let (mut x, mut y, mut width, mut height) = (0.0, 0.0, 1440.0, 900.0);
     if let Some(monitor) = app.primary_monitor()? {
@@ -308,13 +328,13 @@ fn make_windows(app: &tauri::AppHandle, workspace: &str, chats: &str) -> Result<
     let workspace_window = WebviewWindowBuilder::new(app, "workspace", WebviewUrl::External(workspace.parse()?))
         .on_new_window(|url, _| external_links::open_popup(url))
         .disable_drag_drop_handler().visible(false)
-        .title(format!("{} — Workspace", app.config().product_name.as_deref().unwrap_or("CyberStudio"))).inner_size((width - chat_width - 8.0).max(500.0), (height - 6.0).max(450.0))
+        .title(format!("{} — Workspace", window_title(app))).inner_size((width - chat_width - 8.0).max(500.0), (height - 6.0).max(450.0))
         .position(x + chat_width + 6.0, y + 2.0).min_inner_size(500.0, 400.0)
         .theme(Some(tauri::Theme::Dark)).background_color(tauri::webview::Color(12, 13, 16, 255)).build()?;
     let chats_window = WebviewWindowBuilder::new(app, "chats", WebviewUrl::External(chats.parse()?))
         .on_new_window(|url, _| external_links::open_popup(url))
         .visible(false)
-        .title(format!("{} — Chats", app.config().product_name.as_deref().unwrap_or("CyberStudio"))).inner_size(chat_width, (height - 6.0).max(450.0))
+        .title(format!("{} — Chats", window_title(app))).inner_size(chat_width, (height - 6.0).max(450.0))
         .position(x + 2.0, y + 2.0).min_inner_size(330.0, 420.0)
         .theme(Some(tauri::Theme::Dark)).background_color(tauri::webview::Color(12, 13, 16, 255)).build()?;
     // WKWebView follows the macOS Keyboard navigation setting, off by default, so
@@ -361,7 +381,15 @@ fn make_windows(app: &tauri::AppHandle, workspace: &str, chats: &str) -> Result<
 }
 
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let identity = project_identity(&args);
+    let mut context = tauri::generate_context!();
+    if let Some((suffix, _)) = &identity {
+        let base = context.config().identifier.clone();
+        context.config_mut().identifier = format!("{base}.{suffix}");
+    }
     let result = tauri::Builder::default()
+        .manage(ProjectName(identity.map(|(_, name)| name)))
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
             if args.iter().any(|arg| arg == "--quit") { app.exit(0); }
             else if let Some(label) = requested_window(&args) { reveal(app, label); }
@@ -538,7 +566,7 @@ fn main() {
                 app.set_menu(build_app_menu(app)?)?;
                 app.on_menu_event(|app, event| app_menu_event(app, event.id.as_ref()));
             }
-            TrayIconBuilder::new().icon(app.default_window_icon().unwrap().clone()).tooltip("CyberStudio — your agents, close at hand")
+            TrayIconBuilder::new().icon(app.default_window_icon().unwrap().clone()).tooltip(window_title(app.handle()))
                 .menu(&menu).show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "workspace" => reveal(app, "workspace"), "chats" => reveal(app, "chats"),
@@ -556,7 +584,7 @@ fn main() {
                 .on_tray_icon_event(|tray, event| { if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event { reveal(tray.app_handle(), "chats"); } })
                 .build(app)?;
             Ok(())
-        }).build(tauri::generate_context!());
+        }).build(context);
     match result {
         Ok(app) => app.run(|app, event| {
             // A Dock click with every window hidden brings Chats back.
@@ -582,6 +610,18 @@ fn main() {
 mod tests {
     use super::normalize_node_path;
     use std::path::PathBuf;
+
+    #[test]
+    fn each_project_gets_a_stable_identity_of_its_own() {
+        let args = |repo: &str| vec!["CyberStudio".to_string(), "--repo".to_string(), repo.to_string()];
+        let (a, name) = super::project_identity(&args("/nowhere/Ghost Field")).unwrap();
+        assert_eq!(name, "Ghost Field");
+        assert!(a.starts_with("p-ghost-field-") && a.len() == "p-ghost-field-".len() + 8, "{a}");
+        assert_eq!(super::project_identity(&args("/nowhere/Ghost Field")).unwrap().0, a);
+        assert_ne!(super::project_identity(&args("/elsewhere/Ghost Field")).unwrap().0, a);
+        assert!(super::project_identity(&["CyberStudio".to_string()]).is_none());
+        assert!(a.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'));
+    }
 
     #[test]
     fn normalize_node_path_removes_windows_extended_prefixes() {
